@@ -50,7 +50,7 @@ jobs:
           <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />\
           <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />' $MANIFEST
 
-      - name: Widget ve Eksiye Düşmeyen Sabit Bildirim Servisini Ekle
+      - name: Widget ve Sessiz Sabit Bildirim Servisini Ekle
         run: |
           mkdir -p android/app/src/main/res/drawable android/app/src/main/res/layout android/app/src/main/res/xml android/app/src/main/java/com/novalang/vakitrehberim
 
@@ -188,13 +188,13 @@ jobs:
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
               android:minWidth="290dp"
               android:minHeight="125dp"
-              android:updatePeriodMillis="600000"
+              android:updatePeriodMillis="1800000"
               android:initialLayout="@layout/vakit_widget"
               android:resizeMode="horizontal|vertical"
               android:widgetCategory="home_screen" />
           EOF
 
-          # 1) ANA EKRAN WIDGET SAĞLAYICI (TAM VAKİTTE OTOMATİK YENİLEME İLE ASLA EKSİYE SAYMAZ)
+          # 1) ANA EKRAN WIDGET SAĞLAYICI
           cat << 'EOF' > android/app/src/main/java/com/novalang/vakitrehberim/VakitWidgetProvider.java
           package com.novalang.vakitrehberim;
 
@@ -237,12 +237,17 @@ jobs:
                       intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
                       PendingIntent pi = PendingIntent.getBroadcast(context, 7777, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-                      long tetikZamani = hedefMillis + 500L; // Vakit girdiği an (+0.5 sn) hemen yeni vakte geç
+                      Intent serviceIntent = new Intent(context, VakitForegroundService.class);
+                      PendingIntent servicePi = PendingIntent.getService(context, 7778, serviceIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+                      long tetikZamani = hedefMillis + 500L;
                       if (am != null) {
                           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                               am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, tetikZamani, pi);
+                              am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, tetikZamani, servicePi);
                           } else {
                               am.setExact(AlarmManager.RTC_WAKEUP, tetikZamani, pi);
+                              am.setExact(AlarmManager.RTC_WAKEUP, tetikZamani, servicePi);
                           }
                       }
                   } catch (Exception ignored) {}
@@ -318,7 +323,7 @@ jobs:
           }
           EOF
 
-          # 2) CANLI GERİ SAYAN SABİT BİLDİRİM SERVİSİ
+          # 2) TAMAMEN SESSİZ SABİT BİLDİRİM SERVİSİ (DK BAŞI BİLDİRİM ATMAZ, SADECE VAKİT DEĞİŞİNCE GÜNCELLENİR)
           cat << 'EOF' > android/app/src/main/java/com/novalang/vakitrehberim/VakitForegroundService.java
           package com.novalang.vakitrehberim;
 
@@ -333,30 +338,20 @@ jobs:
           import android.content.Intent;
           import android.content.SharedPreferences;
           import android.os.Build;
-          import android.os.Handler;
           import android.os.IBinder;
-          import android.os.Looper;
           import androidx.core.app.NotificationCompat;
           import org.json.JSONObject;
 
           public class VakitForegroundService extends Service {
-              private static final String CHANNEL_ID = "vakit_sabit_kanal";
+              private static final String CHANNEL_ID = "vakit_sessiz_sabit_v2";
               private static final int NOTIF_ID = 6161;
-              private final Handler handler = new Handler(Looper.getMainLooper());
-              private final Runnable guncelleGorevi = new Runnable() {
-                  @Override
-                  public void run() {
-                      bildirimiVeWidgetiGuncelle();
-                      handler.postDelayed(this, 15000); // Her 15 saniyede bir vakit geçişini kontrol et
-                  }
-              };
+              private String sonGonderilenAnahtar = "";
 
               @Override
               public void onCreate() {
                   super.onCreate();
                   kanalOlustur();
                   startForeground(NOTIF_ID, bildirimOlustur());
-                  handler.post(guncelleGorevi);
               }
 
               @Override
@@ -369,11 +364,13 @@ jobs:
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                       NotificationChannel channel = new NotificationChannel(
                           CHANNEL_ID,
-                          "Sabit Vakit Sayacı",
-                          NotificationManager.IMPORTANCE_LOW
+                          "Sabit Vakit Göstergesi",
+                          NotificationManager.IMPORTANCE_MIN
                       );
                       channel.setShowBadge(false);
                       channel.setSound(null, null);
+                      channel.enableVibration(false);
+                      channel.enableLights(false);
                       NotificationManager nm = getSystemService(NotificationManager.class);
                       if (nm != null) nm.createNotificationChannel(channel);
                   }
@@ -384,7 +381,7 @@ jobs:
                   String rawData = prefs.getString("vakit_widget_data", null);
 
                   String konum = "Vakit Rehberim";
-                  String altSatir = "Vakit verileri bekleniyor...";
+                  String altSatir = "Vakit verileri hazırlanıyor...";
                   long hedefMillis = System.currentTimeMillis() + 3600000L;
                   String hedefIsim = "Vakit";
 
@@ -424,6 +421,10 @@ jobs:
                       }
                   } catch (Exception ignored) {}
 
+                  if (hedefMillis > System.currentTimeMillis()) {
+                      VakitWidgetProvider.sonrakiVakitAlarmiKur(this, hedefMillis);
+                  }
+
                   Intent intent = new Intent(this, MainActivity.class);
                   PendingIntent pi = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE);
 
@@ -434,8 +435,9 @@ jobs:
                       .setStyle(new NotificationCompat.BigTextStyle().bigText(altSatir))
                       .setOngoing(true)
                       .setOnlyAlertOnce(true)
+                      .setSilent(true)
                       .setContentIntent(pi)
-                      .setPriority(NotificationCompat.PRIORITY_LOW);
+                      .setPriority(NotificationCompat.PRIORITY_MIN);
 
                   if (hedefMillis > System.currentTimeMillis()) {
                       builder.setWhen(hedefMillis);
@@ -462,8 +464,15 @@ jobs:
                   NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
                   if (nm != null) {
                       if (sabitAktif) {
-                          nm.notify(NOTIF_ID, bildirimOlustur());
+                          Notification n = bildirimOlustur();
+                          String yeniAnahtar = String.valueOf(n.when) + "_" + (rawData != null ? rawData.hashCode() : 0);
+                          if (!yeniAnahtar.equals(sonGonderilenAnahtar)) {
+                              sonGonderilenAnahtar = yeniAnahtar;
+                              nm.notify(NOTIF_ID, n);
+                          }
                       } else {
+                          sonGonderilenAnahtar = "";
+                          stopForeground(true);
                           nm.cancel(NOTIF_ID);
                       }
                   }
@@ -473,12 +482,6 @@ jobs:
                   int[] ids = AppWidgetManager.getInstance(this).getAppWidgetIds(new ComponentName(this, VakitWidgetProvider.class));
                   widgetIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
                   sendBroadcast(widgetIntent);
-              }
-
-              @Override
-              public void onDestroy() {
-                  handler.removeCallbacks(guncelleGorevi);
-                  super.onDestroy();
               }
 
               @Override
@@ -502,12 +505,14 @@ jobs:
               <meta-data android:name="android.appwidget.provider" android:resource="@xml/vakit_widget_info" />\
           </receiver>' android/app/src/main/AndroidManifest.xml
 
-      - name: Capacitor Logosunu Temizle ve Uygulama İkonunu Bas
+      - name: Capacitor Logosunu Temizle ve Kendi Logonu Bas
         run: |
           npx cap sync android
-          rm -rf android/app/src/main/res/mipmap-anydpi-v26
-          ICON_SRC="www/icons/icon-512.png"
-          if [ -f "$ICON_SRC" ]; then
+          # Depodaki icon-512.png dosyasını büyük/küçük harf fark etmeksizin bul
+          ICON_SRC=$(find . -maxdepth 3 -iname "*512*.png" | head -n 1)
+          echo "Bulunan ikon dosyası: $ICON_SRC"
+          if [ -n "$ICON_SRC" ]; then
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
             for dir in android/app/src/main/res/mipmap-*; do
               rm -f "$dir"/*.webp "$dir"/*.png 2>/dev/null || true
               cp "$ICON_SRC" "$dir/ic_launcher.png"
