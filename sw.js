@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vakit-rehberim-v1.3.0';
+const CACHE_NAME = 'vakit-rehberim-v1.3.0-fix1';
 
 const ASSETS = [
   './',
