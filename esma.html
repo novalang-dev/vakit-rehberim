@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Esmaül Hüsna - Vakit Rehberim</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-512.png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .esma-search {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      border: 1px solid rgba(245, 176, 65, 0.35);
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+    }
+    .esma-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding-bottom: 5.5rem;
+    }
+    .esma-card {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 0.9rem 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.8rem;
+      text-align: left;
+    }
+    .esma-info { flex: 1; }
+    .esma-title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.25rem;
+    }
+    .esma-no {
+      background: rgba(245, 176, 65, 0.2);
+      color: var(--primary-gold);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 8px;
+    }
+    .esma-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary-gold);
+    }
+    .esma-meaning {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      line-height: 1.35;
+    }
+    .esma-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.45rem;
+      min-width: 96px;
+    }
+    .esma-arabic {
+      font-size: 1.45rem;
+      color: #fff;
+      font-weight: 700;
+    }
+    .esma-zikir-btn {
+      background: var(--primary-gold);
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      padding: 0.35rem 0.6rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+  </style>
+</head>
+<body>
+  <header class="top-section" style="padding-top: 1.2rem;">
+    <div class="header-nav">
+      <button class="icon-btn" onclick="window.location.href='index.html'"><i class="fa-solid fa-arrow-left"></i></button>
+      <span class="app-name">Esmaül Hüsna (99 İsim)</span>
+      <div style="width: 40px;"></div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <input type="text" id="esmaSearch" class="esma-search" placeholder="İsim veya anlam ara (örn: Rezzak, Şifa, Er-Rahman)...">
+    <div id="esmaList" class="esma-list"></div>
+  </main>
+
+  <nav id="tabs" class="bottom-nav">
+    <button onclick="window.location.href='index.html'"><i class="fa-solid fa-clock"></i><span>Vakitler</span></button>
+    <button onclick="window.location.href='kible.html'"><i class="fa-solid fa-compass"></i><span>Kıble</span></button>
+    <button onclick="window.location.href='zikir.html'"><i class="fa-solid fa-circle-dot"></i><span>Zikir</span></button>
+    <button onclick="window.location.href='kaza.html'"><i class="fa-solid fa-list-check"></i><span>Kaza</span></button>
+  </nav>
+
+  <script src="js/esma_tarih.js"></script>
+  <script>
+    function zikreAktar(ad, ebced) {
+      localStorage.setItem('zikir_hedef', ebced);
+      localStorage.setItem('zikir_secili_isim', `Ya ${ad} (Hedef: ${ebced})`);
+      localStorage.setItem('zikir_sayac', '0');
+      window.location.href = `zikir.html?isim=${encodeURIComponent(ad)}&hedef=${ebced}`;
+    }
+
+    function listeyiCiz(filtre = '') {
+      const container = document.getElementById('esmaList');
+      const aranan = filtre.toLocaleLowerCase('tr');
+      const suzulen = ESMAUL_HUSNA.filter(e =>
+        e.ad.toLocaleLowerCase('tr').includes(aranan) ||
+        e.anlam.toLocaleLowerCase('tr').includes(aranan)
+      );
+
+      container.innerHTML = suzulen.map(e => `
+        <div class="esma-card">
+          <div class="esma-info">
+            <div class="esma-title-row">
+              <span class="esma-no">#${e.no}</span>
+              <span class="esma-name">${e.ad}</span>
+            </div>
+            <div class="esma-meaning">${e.anlam}</div>
+          </div>
+          <div class="esma-right">
+            <span class="esma-arabic">${e.ar}</span>
+            <button class="esma-zikir-btn" onclick="zikreAktar('${e.ad}', ${e.ebced})">
+              <i class="fa-solid fa-circle-dot"></i> ${e.ebced} Zikir
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('esmaSearch').addEventListener('input', (e) => listeyiCiz(e.target.value));
+    listeyiCiz();
+  </script>
+</body>
+</html>
