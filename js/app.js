@@ -8,25 +8,245 @@ const VAKIT_IKONLARI = {
   ikindi: 'fa-solid fa-cloud-sun', aksam: 'fa-solid fa-sun', yatsi: 'fa-solid fa-star'
 };
 
-const VAPID_PUBLIC_KEY = 'BFp2c82iiKMGd-mEGXKuP4jwA39rZM40O6Izs0jJID3WhWZ8SAMY-3HzBI_M_h_SWwsfrChe3hBApv6YrKzlW98';
 const SECILI_SEHIR_KEY = 'sehir';
 const SECILI_ILCE_KEY = 'ilce';
+const SABIT_BILDIRIM_KEY = 'sabitBildirimAktif';
+
+const DINI_GUNLER_BILDIRIM = [
+  { yil: 2026, ay: 0,  gun: 15, mesaj: 'Miraç Kandiliniz mübarek olsun.' },
+  { yil: 2026, ay: 1,  gun: 2,  mesaj: 'Berat Kandiliniz mübarek olsun.' },
+  { yil: 2026, ay: 1,  gun: 19, mesaj: 'Ramazan-ı Şerifiniz mübarek olsun. Hayırlı Ramazanlar!' },
+  { yil: 2026, ay: 2,  gun: 16, mesaj: 'Kadir Geceniz mübarek olsun.' },
+  { yil: 2026, ay: 2,  gun: 19, mesaj: 'Ramazan Bayramı Arefeniz mübarek olsun.' },
+  { yil: 2026, ay: 2,  gun: 20, mesaj: 'Ramazan Bayramınız mübarek olsun.' },
+  { yil: 2026, ay: 4,  gun: 26, mesaj: 'Kurban Bayramı Arefeniz mübarek olsun.' },
+  { yil: 2026, ay: 4,  gun: 27, mesaj: 'Kurban Bayramınız mübarek olsun.' },
+  { yil: 2026, ay: 5,  gun: 16, mesaj: 'Hicri Yılbaşınız mübarek olsun.' },
+  { yil: 2026, ay: 5,  gun: 25, mesaj: 'Aşure Gününüz mübarek olsun.' },
+  { yil: 2026, ay: 7,  gun: 24, mesaj: 'Mevlid Kandiliniz mübarek olsun.' },
+  { yil: 2026, ay: 11, gun: 10, mesaj: 'Üç Aylarınız ve Regaib Kandiliniz mübarek olsun.' },
+  { yil: 2027, ay: 0,  gun: 4,  mesaj: 'Miraç Kandiliniz mübarek olsun.' },
+  { yil: 2027, ay: 0,  gun: 22, mesaj: 'Berat Kandiliniz mübarek olsun.' },
+  { yil: 2027, ay: 1,  gun: 8,  mesaj: 'Ramazan-ı Şerifiniz mübarek olsun. Hayırlı Ramazanlar!' },
+  { yil: 2027, ay: 2,  gun: 5,  mesaj: 'Kadir Geceniz mübarek olsun.' },
+  { yil: 2027, ay: 2,  gun: 9,  mesaj: 'Ramazan Bayramınız mübarek olsun.' },
+  { yil: 2027, ay: 4,  gun: 16, mesaj: 'Kurban Bayramınız mübarek olsun.' },
+  { yil: 2027, ay: 5,  gun: 6,  mesaj: 'Hicri Yılbaşınız mübarek olsun.' },
+  { yil: 2027, ay: 5,  gun: 15, mesaj: 'Aşure Gününüz mübarek olsun.' },
+  { yil: 2027, ay: 7,  gun: 13, mesaj: 'Mevlid Kandiliniz mübarek olsun.' },
+  { yil: 2027, ay: 9,  gun: 29, mesaj: 'Mübarek Üç Aylarınız hayırlı olsun.' },
+  { yil: 2027, ay: 11, gun: 2,  mesaj: 'Regaib Kandiliniz mübarek olsun.' },
+  { yil: 2027, ay: 11, gun: 24, mesaj: 'Miraç Kandiliniz mübarek olsun.' },
+  { yil: 2028, ay: 0,  gun: 28, mesaj: 'Ramazan-ı Şerifiniz mübarek olsun. Hayırlı Ramazanlar!' },
+  { yil: 2028, ay: 1,  gun: 22, mesaj: 'Kadir Geceniz mübarek olsun.' },
+  { yil: 2028, ay: 1,  gun: 26, mesaj: 'Ramazan Bayramınız mübarek olsun.' },
+  { yil: 2028, ay: 4,  gun: 5,  mesaj: 'Kurban Bayramınız mübarek olsun.' },
+  { yil: 2028, ay: 4,  gun: 25, mesaj: 'Hicri Yılbaşınız mübarek olsun.' },
+  { yil: 2028, ay: 7,  gun: 2,  mesaj: 'Mevlid Kandiliniz mübarek olsun.' },
+  { yil: 2028, ay: 10, gun: 23, mesaj: 'Regaib Kandiliniz mübarek olsun.' },
+  { yil: 2028, ay: 11, gun: 13, mesaj: 'Miraç Kandiliniz mübarek olsun.' },
+  { yil: 2028, ay: 11, gun: 30, mesaj: 'Berat Kandiliniz mübarek olsun.' }
+];
 
 let geriSayimInterval = null;
 let sonAktifVakit = null;
+let sonBildirimDakikasi = -1;
+
+async function ilkAcilisIzinleriniIste() {
+  if (!window.Capacitor || !Capacitor.Plugins) return false;
+  const { LocalNotifications, BatteryOptimization } = Capacitor.Plugins;
+
+  try {
+    if (LocalNotifications) {
+      const bildirimIzni = await LocalNotifications.checkPermissions();
+      if (bildirimIzni.display !== 'granted') await LocalNotifications.requestPermissions();
+    }
+  } catch (e) {}
+
+  try {
+    if (LocalNotifications && LocalNotifications.checkExactNotificationSetting) {
+      const alarmIzni = await LocalNotifications.checkExactNotificationSetting();
+      if (alarmIzni.exact_alarm !== 'granted') await LocalNotifications.changeExactNotificationSetting();
+    }
+  } catch (e) {}
+
+  try {
+    if (BatteryOptimization) {
+      const pilDurumu = await BatteryOptimization.isBatteryOptimizationEnabled();
+      if (pilDurumu.enabled) await BatteryOptimization.requestIgnoreBatteryOptimization();
+    }
+  } catch (e) {}
+
+  return true;
+}
+
+async function yerelBildirimleriPlanla(city, dist) {
+  if (!window.Capacitor || !Capacitor.Plugins || !Capacitor.Plugins.LocalNotifications) return;
+  const { LocalNotifications } = Capacitor.Plugins;
+
+  try {
+    const bekleyenler = await LocalNotifications.getPending();
+    if (bekleyenler && bekleyenler.notifications && bekleyenler.notifications.length > 0) {
+      const temizlenecekler = bekleyenler.notifications.filter(n => n.id !== 9999);
+      if (temizlenecekler.length > 0) await LocalNotifications.cancel({ notifications: temizlenecekler });
+    }
+
+    const bildirimListesi = [];
+    const bugun = new Date();
+    const simdiMs = bugun.getTime();
+    const bildirimVakitleri = ['ogle', 'ikindi', 'aksam', 'yatsi'];
+    let bildirimId = 100;
+
+    for (let i = 0; i < 7; i++) {
+      const hedefTarih = new Date(bugun);
+      hedefTarih.setDate(bugun.getDate() + i);
+      const y = hedefTarih.getFullYear();
+      const m = hedefTarih.getMonth() + 1;
+      const d = hedefTarih.getDate();
+
+      const gunlukVakit = getTimes(y, m, d, city, dist);
+      if (!gunlukVakit) continue;
+
+      for (const key of bildirimVakitleri) {
+        const saatStr = gunlukVakit[key];
+        if (!saatStr) continue;
+        const [saat, dakika] = saatStr.split(':').map(Number);
+        const alarmZamani = new Date(y, m - 1, d, saat, dakika, 0, 0);
+
+        if (alarmZamani.getTime() > simdiMs) {
+          bildirimListesi.push({
+            id: bildirimId++,
+            title: `${VAKIT_NAMES[key]} Vakti (${dist})`,
+            body: `${dist} için ${VAKIT_NAMES[key]} ezanı vakti girdi (${saatStr}).`,
+            schedule: { at: alarmZamani, allowWhileIdle: true }
+          });
+        }
+      }
+    }
+
+    let diniGunSayaci = 0;
+    for (const dg of DINI_GUNLER_BILDIRIM) {
+      if (diniGunSayaci >= 3) break;
+      const kutlamaZamani = new Date(dg.yil, dg.ay, dg.gun, 9, 0, 0, 0);
+      if (kutlamaZamani.getTime() > simdiMs) {
+        bildirimListesi.push({
+          id: 900 + diniGunSayaci,
+          title: 'Vakit Rehberim - Mübarek Gün',
+          body: dg.mesaj,
+          schedule: { at: kutlamaZamani, allowWhileIdle: true }
+        });
+        diniGunSayaci++;
+      }
+    }
+
+    if (bildirimListesi.length > 0) {
+      await LocalNotifications.schedule({ notifications: bildirimListesi });
+    }
+  } catch (err) {
+    console.error("Bildirim planlama hatası:", err);
+  }
+}
+
+async function sabitBildirimGuncelle(vakitler, next, kalanSureStr) {
+  if (!window.Capacitor || !Capacitor.Plugins || !Capacitor.Plugins.LocalNotifications) return;
+  const aktifMi = localStorage.getItem(SABIT_BILDIRIM_KEY) === 'true';
+  const { LocalNotifications } = Capacitor.Plugins;
+
+  if (!aktifMi) {
+    await LocalNotifications.cancel({ notifications: [{ id: 9999 }] }).catch(() => {});
+    return;
+  }
+
+  const simdiDakika = new Date().getMinutes();
+  if (simdiDakika === sonBildirimDakikasi) return;
+  sonBildirimDakikasi = simdiDakika;
+
+  const hhmm = kalanSureStr.slice(0, 5);
+  await LocalNotifications.schedule({
+    notifications: [{
+      id: 9999,
+      title: `${next.name} Vaktine ${hhmm} kaldı`,
+      body: `İmsak ${vakitler.imsak} • Öğle ${vakitler.ogle} • İkindi ${vakitler.ikindi} • Akşam ${vakitler.aksam} • Yatsı ${vakitler.yatsi}`,
+      ongoing: true,
+      autoCancel: false
+    }]
+  }).catch(() => {});
+}
+
+async function widgetVerisiniGuncelle(city, dist, vakitler) {
+  if (!window.Capacitor || !Capacitor.Plugins || !Capacitor.Plugins.Preferences) return;
+  const { Preferences } = Capacitor.Plugins;
+  await Preferences.set({
+    key: 'vakit_widget_data',
+    value: JSON.stringify({
+      konum: `${dist} / ${city}`,
+      imsak: vakitler.imsak,
+      gunes: vakitler.gunes,
+      ogle: vakitler.ogle,
+      ikindi: vakitler.ikindi,
+      aksam: vakitler.aksam,
+      yatsi: vakitler.yatsi
+    })
+  });
+}
+
+const HICRI_AYLAR = [
+  'Muharrem', 'Safer', 'Rebiülevvel', 'Rebiülahir',
+  'Cemaziyelevvel', 'Cemaziyelahir', 'Recep', 'Şaban',
+  'Ramazan', 'Şevval', 'Zilkade', 'Zilhicce'
+];
+
+function miladidenHicriye(date) {
+  let d = date.getDate();
+  let m = date.getMonth() + 1;
+  let y = date.getFullYear();
+
+  if (m < 3) {
+    y -= 1;
+    m += 12;
+  }
+
+  let a = Math.floor(y / 100);
+  let b = 2 - a + Math.floor(a / 4);
+  if (y < 1583) b = 0;
+
+  let jd = Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + b - 1524;
+  let l = jd - 1948440 + 10632;
+  let n = Math.floor((l - 1) / 10631);
+  l = l - 10631 * n + 354;
+  let j = (Math.floor((10985 - l) / 5316)) * (Math.floor((50 * l) / 17719)) + (Math.floor(l / 5670)) * (Math.floor((43 * l) / 15238));
+  l = l - (Math.floor((30 - j) / 15)) * (Math.floor((17719 * j) / 50)) - (Math.floor(j / 16)) * (Math.floor((15238 * j) / 43)) + 29;
+
+  let hAy = Math.floor((24 * l) / 709);
+  let hGun = l - Math.floor((709 * hAy) / 24);
+  let hYil = 30 * n + j - 30;
+
+  return {
+    gun: hGun,
+    ay: HICRI_AYLAR[hAy - 1] || 'Cemaziyelahir',
+    yil: hYil
+  };
+}
+
+let sonGuncellenenDakika = -1;
 
 function tarihleriGuncelle() {
   const now = new Date();
+  const mevcutDakika = now.getMinutes();
+
+  // Saniyede bir DOM'u yormamak için sadece dakika değiştiğinde tarihleri güncelle
+  if (mevcutDakika === sonGuncellenenDakika) return;
+  sonGuncellenenDakika = mevcutDakika;
+
   document.getElementById('miladiGun').textContent = now.getDate();
   document.getElementById('miladiAy').textContent = now.toLocaleDateString('tr-TR', { month: 'long' });
   document.getElementById('miladiYil').textContent = now.getFullYear();
   document.getElementById('yerelSaat').textContent = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-  try {
-    const hicriDate = new Intl.DateTimeFormat('tr-TR-u-ca-islamic', { day: 'numeric', month: 'long', year: 'numeric' }).formatToParts(now);
-    document.getElementById('hijriGun').textContent = hicriDate.find(p => p.type === 'day').value;
-    document.getElementById('hijriAy').textContent = hicriDate.find(p => p.type === 'month').value;
-    document.getElementById('hijriYil').textContent = hicriDate.find(p => p.type === 'year').value;
-  } catch(e) {}
+
+  const hicri = miladidenHicriye(now);
+  document.getElementById('hijriGun').textContent = hicri.gun;
+  document.getElementById('hijriAy').textContent = hicri.ay;
+  document.getElementById('hijriYil').textContent = hicri.yil;
 }
 
 function renderHorizontalVakitler(vakitler, aktifVakit) {
@@ -118,7 +338,9 @@ function geriSayimBaslat(vakitler) {
     const hh = String(Math.floor(diff / 3600000)).padStart(2, '0');
     const mm = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
     const ss = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
-    document.getElementById('geriSayim').textContent = `${hh}:${mm}:${ss}`;
+    const kalanStr = `${hh}:${mm}:${ss}`;
+    document.getElementById('geriSayim').textContent = kalanStr;
+    sabitBildirimGuncelle(vakitler, next, kalanStr);
     if (sonAktifVakit !== aktif) {
       sonAktifVakit = aktif;
       renderHorizontalVakitler(vakitler, aktif);
@@ -146,6 +368,8 @@ function yukle(city, dist) {
     renderWeeklyTable(vakitler, city, dist);
     gununIcerikleriniYukle();
     geriSayimBaslat(vakitler);
+    yerelBildirimleriPlanla(city, dist);
+    widgetVerisiniGuncelle(city, dist, vakitler);
   } catch (error) {
     console.error("Hata:", error);
     document.getElementById('hedefVakitAdi').textContent = "HATA: " + error.message;
@@ -234,10 +458,20 @@ function setupMenuAndModals() {
       weeklyTableContainer.style.display = e.target.checked ? 'block' : 'none';
     });
   }
+
+  const toggleSabitBildirim = document.getElementById('toggleSabitBildirim');
+  if (toggleSabitBildirim) {
+    toggleSabitBildirim.checked = localStorage.getItem(SABIT_BILDIRIM_KEY) === 'true';
+    toggleSabitBildirim.addEventListener('change', (e) => {
+      localStorage.setItem(SABIT_BILDIRIM_KEY, e.target.checked);
+      sonBildirimDakikasi = -1;
+    });
+  }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   setupMenuAndModals();
+  await ilkAcilisIzinleriniIste();
   
   let kayitliIl = localStorage.getItem(SECILI_SEHIR_KEY);
   let kayitliIlce = localStorage.getItem(SECILI_ILCE_KEY);

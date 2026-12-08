@@ -1,0 +1,9 @@
+{
+  "appId": "com.novalang.vakitrehberim",
+  "appName": "Vakit Rehberim",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true
+  }
+}

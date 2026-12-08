@@ -1,0 +1,173 @@
+name: Android APK Derle (v1.2.0)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Depoyu İndir
+        uses: actions/checkout@v4
+
+      - name: Node.js ve Java 17 Kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Java Kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Web Dosyalarını www Klasörüne Hazırla
+        run: |
+          mkdir -p www
+          cp -r *.html css js assets manifest.json sw.js www/ 2>/dev/null || true
+          sed -i 's/v1.1.3/v1.2.0/g' www/index.html www/sw.js 2>/dev/null || true
+          sed -i 's/v1.2.0/v1.2.0/g' www/index.html www/sw.js 2>/dev/null || true
+
+      - name: Capacitor Paketlerini Kur ve Android Projesini Oluştur
+        run: |
+          npm install
+          npx cap add android
+
+      - name: Android 6.0 (API 23) ve Bildirim İzinlerini Ayarla
+        run: |
+          sed -i 's/minSdkVersion = .*/minSdkVersion = 23/' android/variables.gradle
+          
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i '/<application/i \
+          <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\
+          <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\
+          <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\
+          <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\
+          <uses-permission android:name="android.permission.WAKE_LOCK" />\
+          <uses-permission android:name="android.permission.VIBRATE" />\
+          <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />' $MANIFEST
+
+      - name: Ana Ekran Namaz Vakti Widget'ını Ekle
+        run: |
+          mkdir -p android/app/src/main/res/layout android/app/src/main/res/xml android/app/src/main/java/com/novalang/vakitrehberim
+
+          cat << 'EOF' > android/app/src/main/res/layout/vakit_widget.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:background="#E60F172A"
+              android:padding="10dp">
+              <TextView
+                  android:id="@+id/widget_konum"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:text="Vakit Rehberim"
+                  android:textColor="#F5B041"
+                  android:textSize="12sp"
+                  android:textStyle="bold"
+                  android:gravity="center"
+                  android:paddingBottom="6dp"/>
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="horizontal"
+                  android:weightSum="6">
+                  <TextView android:id="@+id/w_imsak" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:textColor="#FFFFFF" android:textSize="11sp" android:text="İmsak\n--:--"/>
+                  <TextView android:id="@+id/w_gunes" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:textColor="#FFFFFF" android:textSize="11sp" android:text="Güneş\n--:--"/>
+                  <TextView android:id="@+id/w_ogle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:textColor="#FFFFFF" android:textSize="11sp" android:text="Öğle\n--:--"/>
+                  <TextView android:id="@+id/w_ikindi" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:textColor="#FFFFFF" android:textSize="11sp" android:text="İkindi\n--:--"/>
+                  <TextView android:id="@+id/w_aksam" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:textColor="#FFFFFF" android:textSize="11sp" android:text="Akşam\n--:--"/>
+                  <TextView android:id="@+id/w_yatsi" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:textColor="#FFFFFF" android:textSize="11sp" android:text="Yatsı\n--:--"/>
+              </LinearLayout>
+          </LinearLayout>
+          EOF
+
+          cat << 'EOF' > android/app/src/main/res/xml/vakit_widget_info.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="250dp"
+              android:minHeight="60dp"
+              android:updatePeriodMillis="1800000"
+              android:initialLayout="@layout/vakit_widget"
+              android:resizeMode="horizontal|vertical"
+              android:widgetCategory="home_screen" />
+          EOF
+
+          cat << 'EOF' > android/app/src/main/java/com/novalang/vakitrehberim/VakitWidgetProvider.java
+          package com.novalang.vakitrehberim;
+
+          import android.app.PendingIntent;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.widget.RemoteViews;
+          import org.json.JSONObject;
+
+          public class VakitWidgetProvider extends AppWidgetProvider {
+              @Override
+              public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
+                  SharedPreferences prefs = context.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE);
+                  String rawData = prefs.getString("vakit_widget_data", null);
+
+                  for (int appWidgetId : appWidgetIds) {
+                      RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.vakit_widget);
+                      try {
+                          if (rawData != null) {
+                              JSONObject obj = new JSONObject(rawData);
+                              views.setTextViewText(R.id.widget_konum, obj.optString("konum", "Vakit Rehberim"));
+                              views.setTextViewText(R.id.w_imsak, "İmsak\n" + obj.optString("imsak", "--:--"));
+                              views.setTextViewText(R.id.w_gunes, "Güneş\n" + obj.optString("gunes", "--:--"));
+                              views.setTextViewText(R.id.w_ogle, "Öğle\n" + obj.optString("ogle", "--:--"));
+                              views.setTextViewText(R.id.w_ikindi, "İkindi\n" + obj.optString("ikindi", "--:--"));
+                              views.setTextViewText(R.id.w_aksam, "Akşam\n" + obj.optString("aksam", "--:--"));
+                              views.setTextViewText(R.id.w_yatsi, "Yatsı\n" + obj.optString("yatsi", "--:--"));
+                          }
+                      } catch (Exception ignored) {}
+
+                      Intent intent = new Intent(context, MainActivity.class);
+                      PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE);
+                      views.setOnClickPendingIntent(R.id.widget_konum, pendingIntent);
+
+                      appWidgetManager.updateAppWidget(appWidgetId, views);
+                  }
+              }
+          }
+          EOF
+
+          sed -i '/<\/application>/i \
+          <receiver android:name=".VakitWidgetProvider" android:exported="true">\
+              <intent-filter>\
+                  <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\
+              </intent-filter>\
+              <meta-data android:name="android.appwidget.provider" android:resource="@xml/vakit_widget_info" />\
+          </receiver>' android/app/src/main/AndroidManifest.xml
+
+      - name: Uygulama İkonunu Yerleştir ve Senkronize Et
+        run: |
+          ICON_SRC=$(ls www/assets/*icon* www/assets/*logo* 2>/dev/null | head -n 1)
+          if [ -n "$ICON_SRC" ]; then
+            for dir in android/app/src/main/res/mipmap-*; do
+              cp "$ICON_SRC" "$dir/ic_launcher.png" 2>/dev/null || true
+              cp "$ICON_SRC" "$dir/ic_launcher_round.png" 2>/dev/null || true
+            done
+          fi
+          npx cap sync android
+
+      - name: Debug APK Derle
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: APK Dosyasını İndirmeye Sun
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vakit-Rehberim-v1.2.0
+          path: android/app/build/outputs/apk/debug/app-debug.apk

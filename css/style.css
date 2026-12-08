@@ -7,7 +7,20 @@
   --glass-border: rgba(255, 255, 255, 0.1);
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  -webkit-tap-highlight-color: transparent !important;
+  outline: none !important;
+}
+
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+  transform: none !important;
+}
 
 body {
   color: var(--text-light);
@@ -16,13 +29,7 @@ body {
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
-  padding-bottom: 70px;
-  animation: sayfaAcilisi 0.4s ease-out forwards;
-}
-
-@keyframes sayfaAcilisi {
-  0% { opacity: 0; transform: translateY(5px); }
-  100% { opacity: 1; transform: translateY(0); }
+  padding-bottom: 80px;
 }
 
 body::before {
@@ -74,23 +81,23 @@ body.yatsi { background-image: url('../assets/yatsi.jpg'); }
 .date-box .val { font-size: 1rem; font-weight: 600; }
 .date-box .lbl { color: #cbd5e1; font-size: 0.75rem; margin: 2px 0; }
 
-/* --- YATAY VAKİT MENÜSÜ --- */
+/* --- YATAY VAKİT MENÜSÜ (6 Vakit Tam Sığar) --- */
 .horizontal-menu {
-  display: flex;
-  overflow-x: auto;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  scrollbar-width: none;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  padding: 0.5rem 6px;
+  width: 100%;
 }
-.horizontal-menu::-webkit-scrollbar { display: none; }
 
 .h-vakit-item {
-  flex: 1; min-width: 65px;
+  min-width: 0;
+  width: 100%;
   display: flex; flex-direction: column; align-items: center;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   border-radius: 12px;
-  padding: 0.6rem 0.2rem;
+  padding: 0.6rem 2px;
   backdrop-filter: blur(10px);
   transition: all 0.3s ease;
   cursor: pointer;
@@ -101,30 +108,31 @@ body.yatsi { background-image: url('../assets/yatsi.jpg'); }
   border-color: var(--primary-gold);
 }
 
-.h-vakit-item .h-name { font-size: 0.75rem; color: #cbd5e1; }
-.h-vakit-item .h-time { font-size: 0.9rem; font-weight: bold; margin-top: 0.2rem; }
-.h-vakit-item .h-icon { font-size: 1rem; color: #94a3b8; margin: 0.2rem 0; }
+.h-vakit-item .h-name { font-size: 0.72rem; color: #cbd5e1; }
+.h-vakit-item .h-time { font-size: 0.82rem; font-weight: bold; margin-top: 0.2rem; }
+.h-vakit-item .h-icon { font-size: 0.95rem; color: #94a3b8; margin: 0.2rem 0; }
 
 .h-vakit-item.active .h-name, 
 .h-vakit-item.active .h-time,
 .h-vakit-item.active .h-icon { color: var(--primary-gold); }
 
 /* --- ORTA KISIM --- */
-.main-content { padding: 1rem; }
+.main-content { padding: 0.8rem; }
 
 .weekly-table-container {
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(0, 0, 0, 0.45);
   border-radius: 12px;
-  padding: 0.5rem;
-  margin-bottom: 1.5rem;
+  padding: 0.4rem 0.2rem;
+  margin-bottom: 1.2rem;
   border: 1px solid var(--glass-border);
   backdrop-filter: blur(5px);
+  width: 100%;
   overflow-x: auto;
 }
 
-.weekly-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; text-align: center; }
-.weekly-table th { color: var(--primary-gold); font-weight: normal; padding: 0.5rem; }
-.weekly-table td { padding: 0.5rem; border-top: 1px solid rgba(255,255,255,0.05); color: #e2e8f0; }
+.weekly-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; text-align: center; }
+.weekly-table th { color: var(--primary-gold); font-weight: normal; padding: 0.45rem 2px; }
+.weekly-table td { padding: 0.45rem 2px; border-top: 1px solid rgba(255,255,255,0.05); color: #e2e8f0; }
 .weekly-table td:first-child { color: #cbd5e1; font-weight: bold; }
 
 .content-cards { display: flex; flex-direction: column; gap: 1rem; }
@@ -141,39 +149,56 @@ body.yatsi { background-image: url('../assets/yatsi.jpg'); }
 .card-text strong { display: block; font-size: 0.9rem; color: var(--primary-gold); margin-bottom: 0.3rem; }
 .card-text p { font-size: 0.9rem; line-height: 1.5; color: #e2e8f0; }
 
-/* --- ALT MENÜ --- */
-.bottom-nav {
-  position: fixed; bottom: 0; left: 0; right: 0;
-  background: rgba(15, 23, 42, 0.95);
+/* --- SABİT ALT MENÜ --- */
+.bottom-nav, nav#tabs {
+  position: fixed !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  height: 62px !important;
+  background: rgba(15, 23, 42, 0.96);
   backdrop-filter: blur(10px);
-  display: flex; justify-content: space-around;
-  padding: 0.6rem 0;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
   border-top: 1px solid var(--glass-border);
-  z-index: 100;
+  z-index: 9999 !important;
 }
 .bottom-nav button {
   background: none; border: none; color: #64748b;
-  display: flex; flex-direction: column; align-items: center; gap: 0.3rem;
+  display: flex; flex-direction: column; align-items: center; gap: 0.25rem;
   font-size: 0.75rem; cursor: pointer; transition: color 0.3s;
 }
 .bottom-nav button i { font-size: 1.2rem; }
 .bottom-nav button.active { color: var(--primary-gold); }
 
-/* --- YAN MENÜ --- */
 .side-menu {
-  position: fixed; top: 0; left: -300px;
-  width: 280px; height: 100vh;
+  position: fixed;
+  top: 0;
+  bottom: 0; /* 100vh yerine bottom: 0 mobil tarayıcı alt barını otomatik hesaba katar */
+  left: -300px;
+  width: 280px;
+  height: auto;
   background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-  z-index: 1000;
+  z-index: 10002 !important;
   transition: left 0.3s ease;
-  display: flex; flex-direction: column;
+  display: flex;
+  flex-direction: column;
   box-shadow: 2px 0 15px rgba(0,0,0,0.5);
+}
+
+.side-menu-footer {
+  padding: 1rem 1rem 80px 1rem;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 0.85rem;
 }
 .side-menu.open { left: 0; }
 
 .menu-overlay {
   position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0,0,0,0.6); z-index: 999; display: none;
+  background: rgba(0,0,0,0.6); z-index: 9999; display: none;
 }
 .menu-overlay.open { display: block; }
 
@@ -197,20 +222,19 @@ body.yatsi { background-image: url('../assets/yatsi.jpg'); }
 .menu-icon { color: var(--primary-gold); font-size: 1.2rem; width: 24px; text-align: center; }
 .side-menu-footer { padding: 1rem; text-align: center; color: #64748b; font-size: 0.8rem; }
 
-/* --- MODALLAR (Ayarlar, Konum ve Ses) --- */
+/* --- MODALLAR (Ayarlar ve Konum) --- */
 .settings-modal {
   position: fixed; 
   top: 0; left: 0; right: 0; bottom: 0;
   background: #f8f9fa; 
-  z-index: 9999;
-  /* transform yerine display ile kontrol edelim */
+  z-index: 10001;
   display: none; 
   flex-direction: column;
   width: 100%;
   height: 100%;
 }
 .settings-modal.open { 
-  display: flex; /* Açılınca görünür yap */
+  display: flex;
 }
 
 .settings-header {

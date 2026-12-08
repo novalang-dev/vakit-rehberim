@@ -7,9 +7,69 @@
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0b3d2e">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <!-- SweetAlert2 Eklendi -->
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <link rel="stylesheet" href="css/style.css">
+<style>
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      transform: none !important; /* position: fixed'in bozulmasını engeller */
+      filter: none !important;
+    }
+    body {
+      padding-bottom: 85px !important;
+    }
+    .bottom-nav, nav#tabs {
+      position: fixed !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+      height: 64px !important;
+      display: flex !important;
+      justify-content: space-around !important;
+      align-items: center !important;
+      background: rgba(11, 61, 46, 0.96) !important;
+      border-top: 1px solid rgba(255, 255, 255, 0.15) !important;
+      z-index: 9999 !important;
+    }
+
+    .side-menu {
+      z-index: 10002 !important;
+      bottom: 0 !important;
+      height: auto !important;
+    }
+    .side-menu-footer {
+      padding-bottom: 80px !important;
+    }
+    
+    .horizontal-menu {
+      display: grid !important;
+      grid-template-columns: repeat(6, 1fr) !important;
+      gap: 4px !important;
+      padding: 0 6px !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    .h-vakit-item {
+      min-width: 0 !important;
+      width: 100% !important;
+      padding: 8px 2px !important;
+      text-align: center !important;
+    }
+    .h-vakit-item .h-name { font-size: 0.72rem !important; }
+    .h-vakit-item .h-time { font-size: 0.8rem !important; }
+
+    /* Haftalık tablodaki Yatsı sütununun da taşmaması için */
+    .weekly-table-container {
+      width: 100% !important;
+      overflow-x: auto !important;
+    }
+    .weekly-table th, .weekly-table td {
+      padding: 6px 3px !important;
+      font-size: 0.75rem !important;
+    }
+  </style>
 </head>
 <body>
 
@@ -27,7 +87,7 @@
       <li id="menuDiniGunler"><div class="menu-icon"><i class="fa-solid fa-calendar-days"></i></div> Dini Günler</li>
       <li id="menuGeriBildirim"><div class="menu-icon"><i class="fa-solid fa-comment-dots"></i></div> Geri Bildirim</li>
     </ul>
-    <div class="side-menu-footer"><span>v1.1.3</span></div>
+    <div class="side-menu-footer"><span>v1.1.4</span></div>
   </div>
   <div id="menuOverlay" class="menu-overlay"></div>
 
@@ -42,8 +102,9 @@
       <div class="setting-card">
         <div class="setting-row">
           <strong>Namaz Vakitleri Bildirim Çubuğu</strong>
-          <label class="switch"><input type="checkbox"><span class="slider round"></span></label>
+          <label class="switch"><input type="checkbox" id="toggleSabitBildirim"><span class="slider round"></span></label>
         </div>
+        <p class="setting-desc">Bildirim çubuğunda bir sonraki vakte kalan süreyi sabit gösterir.</p>
       </div>
       <div class="setting-card">
         <div class="setting-row">
@@ -63,7 +124,7 @@
     </div>
   </div>
 
-  <!-- KONUMLARIM MODALI (İl/İlçe Seçimi) -->
+  <!-- KONUMLARIM MODALI -->
   <div id="locationModal" class="settings-modal">
     <div class="settings-header">
       <button id="closeLocationBtn" class="icon-btn"><i class="fa-solid fa-xmark"></i></button>
@@ -85,7 +146,6 @@
       </div>
     </div>
   </div>
-
 
   <!-- ÜST KISIM -->
   <header class="top-section">
@@ -135,7 +195,7 @@
     </div>
   </main>
 
-  <!-- ALT MENÜ (Sayfalara Yönlendirme) -->
+  <!-- ALT MENÜ -->
   <nav id="tabs" class="bottom-nav">
     <button class="active" onclick="window.location.href='index.html'"><i class="fa-solid fa-clock"></i><span>Vakitler</span></button>
     <button onclick="window.location.href='kible.html'"><i class="fa-solid fa-compass"></i><span>Kıble</span></button>
@@ -148,7 +208,12 @@
   <script src="js/icerikler.js"></script>
   <script src="js/zikirmatik.js"></script>
   <script src="js/app.js"></script>
-
-
+  <script>
+    if ('serviceWorker' in navigator && !window.Capacitor) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => console.log('SW hatası:', err));
+      });
+    }
+  </script>
 </body>
 </html>

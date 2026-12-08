@@ -3,45 +3,387 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Kıble Pusulası</title>
+  <title>Kıble Pusulası - Vakit Rehberim</title>
   <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="assets/logo.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="css/style.css">
+  <style>
+    .compass-wrapper {
+      position: relative;
+      width: 250px;
+      height: 250px;
+      margin: 1.2rem auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .compass-ring {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 4px solid rgba(245, 176, 65, 0.4);
+      background: radial-gradient(circle, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.98) 100%);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(245, 176, 65, 0.15);
+      position: relative;
+      transition: transform 0.15s ease-out, border-color 0.3s, box-shadow 0.3s;
+    }
+    .compass-ring.aligned {
+      border-color: #22c55e;
+      box-shadow: 0 0 30px rgba(34, 197, 94, 0.5), inset 0 0 20px rgba(34, 197, 94, 0.25);
+    }
+    .dir-label {
+      position: absolute;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #94a3b8;
+    }
+    .dir-n { top: 10px; left: 50%; transform: translateX(-50%); color: #ef4444; }
+    .dir-s { bottom: 10px; left: 50%; transform: translateX(-50%); }
+    .dir-e { right: 12px; top: 50%; transform: translateY(-50%); }
+    .dir-w { left: 12px; top: 50%; transform: translateY(-50%); }
+
+    .qibla-pointer-container {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      pointer-events: none;
+    }
+    .qibla-arrow {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: var(--primary-gold);
+    }
+    .qibla-arrow i {
+      font-size: 1.5rem;
+      filter: drop-shadow(0 0 8px rgba(245, 176, 65, 0.8));
+    }
+    .qibla-line {
+      width: 4px;
+      height: 70px;
+      background: linear-gradient(to bottom, var(--primary-gold), transparent);
+      border-radius: 2px;
+      margin-top: 2px;
+    }
+
+    .phone-top-marker {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 10px solid transparent;
+      border-right: 10px solid transparent;
+      border-top: 14px solid #f5b041;
+      z-index: 10;
+    }
+    .compass-center-dot {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      background: var(--primary-gold);
+      border: 3px solid #0f172a;
+      border-radius: 50%;
+      z-index: 5;
+    }
+    .qibla-status-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 0.9rem;
+      margin: 0.8rem auto;
+      max-width: 360px;
+      backdrop-filter: blur(10px);
+    }
+    .qibla-degree-big {
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: var(--primary-gold);
+      margin: 0.15rem 0;
+    }
+    .qibla-badge {
+      display: inline-block;
+      padding: 0.35rem 0.9rem;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: rgba(245, 176, 65, 0.15);
+      color: var(--primary-gold);
+      margin-top: 0.3rem;
+    }
+    .qibla-badge.success {
+      background: rgba(34, 197, 94, 0.2);
+      color: #4ade80;
+    }
+
+    /* --- 8 ÇİZME (KALİBRASYON) ANİMASYON KATMANI --- */
+    .cal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(8px);
+      z-index: 10005;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      text-align: center;
+      transition: opacity 0.3s ease;
+    }
+    .cal-overlay.hidden {
+      display: none;
+    }
+    .cal-box {
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(245, 176, 65, 0.4);
+      border-radius: 20px;
+      padding: 1.5rem;
+      max-width: 320px;
+      width: 100%;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+    }
+    .cal-svg {
+      width: 220px;
+      height: 110px;
+      margin: 0.5rem auto;
+      display: block;
+    }
+    .cal-btn {
+      margin-top: 1rem;
+      background: var(--primary-gold);
+      color: #0f172a;
+      border: none;
+      padding: 0.65rem 1.5rem;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+  </style>
 </head>
 <body>
-  <header class="top-section" style="padding-top: 2rem;">
+  <!-- 8 Çizme Pusula Kalibrasyon Modalı -->
+  <div id="calOverlay" class="cal-overlay">
+    <div class="cal-box">
+      <h3 style="color: var(--primary-gold); margin-bottom: 0.4rem;">Pusula Kalibrasyonu</h3>
+      <p style="font-size: 0.85rem; color: #cbd5e1; line-height: 1.4;">
+        Doğru kıble yönü için telefonunuzu havada <strong>8 işareti</strong> çizecek şekilde 2-3 kez hareket ettirin.
+      </p>
+
+      <!-- Hareketli 8 Çizen Telefon SVG Animasyonu -->
+      <svg class="cal-svg" viewBox="0 0 220 110">
+        <!-- Kesik Çizgili 8 (Sonsuzluk) Yörüngesi -->
+        <path id="figureEightPath"
+              d="M 110,55 C 145,15 195,15 195,55 C 195,95 145,95 110,55 C 75,15 25,15 25,55 C 25,95 75,95 110,55 Z"
+              fill="none"
+              stroke="rgba(245, 176, 65, 0.35)"
+              stroke-width="3"
+              stroke-dasharray="6,6" />
+        
+        <!-- Yörüngede Kayan Telefon İkonu -->
+        <g>
+          <rect x="-11" y="-18" width="22" height="36" rx="4" fill="#f5b041" stroke="#0f172a" stroke-width="2" />
+          <rect x="-8" y="-13" width="16" height="24" rx="1" fill="#0f172a" />
+          <circle cx="0" cy="14" r="1.5" fill="#0f172a" />
+          <animateMotion dur="2.6s" repeatCount="indefinite" rotate="auto">
+            <mpath href="#figureEightPath" />
+          </animateMotion>
+        </g>
+      </svg>
+
+      <button class="cal-btn" onclick="kalibrasyonKapat()">Tamam, Anladım</button>
+    </div>
+  </div>
+
+  <header class="top-section" style="padding-top: 1.2rem;">
     <div class="header-nav">
       <button class="icon-btn" onclick="window.location.href='index.html'"><i class="fa-solid fa-arrow-left"></i></button>
       <span class="app-name">Kıble Pusulası</span>
-      <div style="width: 40px;"></div>
+      <div style="display: flex; gap: 6px;">
+        <button class="icon-btn" onclick="kalibrasyonAc()" title="8 Çizerek Kalibre Et"><i class="fa-solid fa-infinity"></i></button>
+        <button class="icon-btn" onclick="gpsKonumAl()" title="GPS ile Hassas Hesapla"><i class="fa-solid fa-location-crosshairs"></i></button>
+      </div>
     </div>
   </header>
+
   <main class="main-content" style="text-align: center;">
-    <div style="font-size: 5rem; color: var(--primary-gold); margin: 2rem 0;">
-      <i class="fa-solid fa-compass"></i>
+    <div id="konumBilgi" style="font-size: 0.9rem; color: #cbd5e1; margin-bottom: 0.3rem;">
+      <i class="fa-solid fa-location-dot" style="color: var(--primary-gold);"></i> Konum yükleniyor...
     </div>
-    <h2 style="margin-bottom: 1rem;">Kıble Yönü</h2>
-    <div id="kiblePusula" style="font-size: 1.5rem; color: var(--primary-gold);">Yön: --</div>
-    <p style="margin-top: 2rem; font-size: 0.9rem; color: #94a3b8;">Cihazınızı düz tutarak kıble yönünü bulabilirsiniz. (Telefon sensörü gerektirir)</p>
+
+    <div class="compass-wrapper">
+      <div class="phone-top-marker"></div>
+      <div class="compass-ring" id="compassRing">
+        <span class="dir-label dir-n">K</span>
+        <span class="dir-label dir-e">D</span>
+        <span class="dir-label dir-s">G</span>
+        <span class="dir-label dir-w">B</span>
+
+        <div class="qibla-pointer-container" id="qiblaPointer">
+          <div class="qibla-arrow">
+            <i class="fa-solid fa-kaaba"></i>
+            <div class="qibla-line"></div>
+          </div>
+        </div>
+      </div>
+      <div class="compass-center-dot"></div>
+    </div>
+
+    <div class="qibla-status-card">
+      <div style="font-size: 0.8rem; color: #94a3b8;">Kıble Açısı (Kuzeyden Saat Yönünde)</div>
+      <div class="qibla-degree-big" id="kibleAciText">--°</div>
+      <div id="pusulaDurum" class="qibla-badge">Pusula sensörü bekleniyor...</div>
+    </div>
+
+    <p style="margin-top: 0.6rem; font-size: 0.8rem; color: #94a3b8; padding: 0 1rem;">
+      Yön sapması olursa sağ üstteki <strong>∞</strong> butonuna basıp telefonu 8 şeklinde sallayın.
+    </p>
   </main>
+
   <nav id="tabs" class="bottom-nav">
     <button onclick="window.location.href='index.html'"><i class="fa-solid fa-clock"></i><span>Vakitler</span></button>
     <button class="active" onclick="window.location.href='kible.html'"><i class="fa-solid fa-compass"></i><span>Kıble</span></button>
     <button onclick="window.location.href='zikir.html'"><i class="fa-solid fa-circle-dot"></i><span>Zikir</span></button>
     <button onclick="window.location.href='ramazan.html'"><i class="fa-solid fa-moon"></i><span>Ramazan</span></button>
   </nav>
+
+  <script src="js/db.js"></script>
   <script>
-    // Kıble pusulası sensör kodu
-    if (window.DeviceOrientationEvent) {
-      window.addEventListener('deviceorientationabsolute', function(e) {
-        let heading = e.alpha ? 360 - e.alpha : null;
-        if (heading !== null) {
-          document.getElementById('kiblePusula').innerText = `Kıble Yönü: ${Math.round(heading)}° (Kabe yaklaşık 150° yönünde)`;
-        }
-      });
-    } else {
-      document.getElementById('kiblePusula').innerText = "Bu cihaz pusula sensörünü desteklemiyor.";
+    const KABE_LAT = 21.422487;
+    const KABE_LON = 39.826206;
+
+    let hedefKibleAcisi = 163;
+    let titrediMi = false;
+    let calTimer = null;
+
+    function kalibrasyonAc() {
+      const overlay = document.getElementById('calOverlay');
+      overlay.classList.remove('hidden');
+      clearTimeout(calTimer);
+      calTimer = setTimeout(kalibrasyonKapat, 4500);
     }
+
+    function kalibrasyonKapat() {
+      clearTimeout(calTimer);
+      document.getElementById('calOverlay').classList.add('hidden');
+    }
+
+    function kibleAcisiHesapla(lat, lon) {
+      const phiK = KABE_LAT * Math.PI / 180.0;
+      const lambdaK = KABE_LON * Math.PI / 180.0;
+      const phi = lat * Math.PI / 180.0;
+      const lambda = lon * Math.PI / 180.0;
+
+      const y = Math.sin(lambdaK - lambda);
+      const x = Math.cos(phi) * Math.tan(phiK) - Math.sin(phi) * Math.cos(lambdaK - lambda);
+      let psi = Math.atan2(y, x) * 180.0 / Math.PI;
+      return (psi + 360.0) % 360.0;
+    }
+
+    function arayuzuGuncelle(aci, konumAdi) {
+      hedefKibleAcisi = aci;
+      const yuvarlakAci = Math.round(aci);
+      document.getElementById('kibleAciText').innerText = `${yuvarlakAci}°`;
+      document.getElementById('konumBilgi').innerHTML = `<i class="fa-solid fa-location-dot" style="color: var(--primary-gold);"></i> ${konumAdi}`;
+      document.getElementById('qiblaPointer').style.transform = `rotate(${aci}deg)`;
+    }
+
+    function kayitliKonumuYukle() {
+      try {
+        const kayitliSehir = localStorage.getItem('seciliSehir') || 'Yozgat';
+        const kayitliIlce = localStorage.getItem('seciliIlce') || 'Sorgun';
+        let lat = 39.8106, lon = 35.1861;
+
+        if (typeof ILLER_DATA !== 'undefined' && ILLER_DATA[kayitliSehir]) {
+          lat = ILLER_DATA[kayitliSehir].lat;
+          lon = ILLER_DATA[kayitliSehir].lon;
+        }
+        const aci = kibleAcisiHesapla(lat, lon);
+        arayuzuGuncelle(aci, `${kayitliSehir} / ${kayitliIlce}`);
+      } catch (e) {
+        arayuzuGuncelle(163, 'Türkiye (Varsayılan)');
+      }
+    }
+
+    function gpsKonumAl() {
+      const durumEl = document.getElementById('pusulaDurum');
+      if (!navigator.geolocation) {
+        durumEl.innerText = 'Cihaz GPS desteklemiyor.';
+        return;
+      }
+      durumEl.innerText = 'GPS konumu alınıyor...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const aci = kibleAcisiHesapla(pos.coords.latitude, pos.coords.longitude);
+          arayuzuGuncelle(aci, `GPS Konumu (${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)})`);
+          durumEl.innerText = 'GPS ile hassas açı hesaplandı';
+        },
+        () => {
+          durumEl.innerText = 'GPS izni verilmedi, kayıtlı şehir kullanılıyor';
+        },
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+    }
+
+    function pusulaBaslat() {
+      const ring = document.getElementById('compassRing');
+      const durumEl = document.getElementById('pusulaDurum');
+      let sensorVerisiGeldi = false;
+
+      function yonGuncelle(e) {
+        let heading = null;
+        if (typeof e.webkitCompassHeading !== 'undefined') {
+          heading = e.webkitCompassHeading;
+        } else if (e.alpha !== null) {
+          heading = 360 - e.alpha;
+        }
+
+        if (heading === null || isNaN(heading)) return;
+        sensorVerisiGeldi = true;
+
+        ring.style.transform = `rotate(${-heading}deg)`;
+
+        let fark = Math.abs(((heading - hedefKibleAcisi + 540) % 360) - 180);
+        if (fark <= 4) {
+          ring.classList.add('aligned');
+          durumEl.className = 'qibla-badge success';
+          durumEl.innerHTML = '<i class="fa-solid fa-check-circle"></i> Kıble Yönündesiniz!';
+          if (!titrediMi && navigator.vibrate) {
+            navigator.vibrate(60);
+            titrediMi = true;
+          }
+        } else {
+          ring.classList.remove('aligned');
+          durumEl.className = 'qibla-badge';
+          const yonTarifi = (((hedefKibleAcisi - heading + 360) % 360) > 180) ? 'Sola Dönün ↺' : 'Sağa Dönün ↻';
+          durumEl.innerText = `Kıbleye ${Math.round(fark)}° kaldı (${yonTarifi})`;
+          titrediMi = false;
+        }
+      }
+
+      if ('ondeviceorientationabsolute' in window) {
+        window.addEventListener('deviceorientationabsolute', yonGuncelle, true);
+      } else if ('ondeviceorientation' in window) {
+        window.addEventListener('deviceorientation', yonGuncelle, true);
+      }
+
+      setTimeout(() => {
+        if (!sensorVerisiGeldi) {
+          durumEl.innerText = `Sabit Harita Açısı: Kuzeyden ${Math.round(hedefKibleAcisi)}° Güneydoğu`;
+        }
+      }, 2500);
+    }
+
+    kayitliKonumuYukle();
+    pusulaBaslat();
+    // Sayfa açıldığında 8 çizme kalibrasyon animasyonunu 4.5 saniye göster
+    calTimer = setTimeout(kalibrasyonKapat, 4500);
   </script>
 </body>
 </html>

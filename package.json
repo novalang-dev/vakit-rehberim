@@ -1,8 +1,15 @@
 {
-  "name": "vakit-rehberim-push",
-  "version": "1.0.0",
-  "main": "send-push.js",
+  "name": "vakit-rehberim",
+  "version": "1.2.0",
+  "description": "Çevrimdışı Namaz Vakitleri ve Zikirmatik",
+  "scripts": {
+    "build": "echo 'Web dosyaları hazır'"
+  },
   "dependencies": {
-    "web-push": "^3.6.6"
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/local-notifications": "^6.1.0",
+    "@capacitor/preferences": "^6.0.2"
   }
 }
