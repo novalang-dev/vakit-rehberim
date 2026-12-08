@@ -1,93 +1,88 @@
-VAKİT REHBERİM (PWA) v1.1.3
-Vakit Rehberim, T.C. Diyanet İşleri Başkanlığı'nın resmi verileriyle birebir uyumlu (sıfır sapma), tamamen çevrimdışı (offline) çalışan, arka planda internet tüketmeyen, hafif ve modern bir PWA (Progressive Web App) projesidir.
+# 🕌 Vakit Rehberim (v1.2.0)
 
-e-Diyanet gibi resmi uygulamaların hantallığına, arka planda tükettiği veriye ve sürekli çöken sunucularına bir alternatif olarak geliştirilmiştir.
+**Vakit Rehberim**, internet bağlantısına ihtiyaç duymadan tamamen cihaz üzerinde çalışan, T.C. Diyanet İşleri Başkanlığı hesaplama yöntemleriyle birebir uyumlu, ultra hafif, reklamsız ve modern bir **Namaz Vakitleri, Kıble Pusulası, Zikirmatik ve Ramazan İmsakiyesi** uygulamasıdır. 
 
-ÖNE ÇIKAN ÖZELLİKLER
-Sıfır Sapma: GitHub'daki zencefilefendi projesinin "Harmonic Delta Signature" algoritması kullanılarak, Diyanet'in kendi verileriyle birebir aynı saatler hesaplanır.
+Hem tarayıcı üzerinden kurulan **PWA (Progressive Web App)** olarak hem de **Android 6.0+ (API 23+)** destekli yerel **Android APK** paketi olarak çalışacak şekilde tasarlanmıştır.
 
-Tamamen Çevrimdışı (Offline): İnternet bağlantısı olmadan, API çökmelerinden etkilenmeden çalışır.
+---
 
-Sıfır Veri Tüketimi: Arka planda hiçbir şekilde internet harcamaz.
+## 🎯 Projenin Amacı ve Mimarisi
 
-Tüm İller ve İlçeler: Türkiye'deki 973 ilçenin tamamı için konum desteği sunar.
+Piyasadaki pek çok vakit uygulamasının aksine **Vakit Rehberim**, vakitleri göstermek veya bildirim göndermek için uzak sunuculara (API) bağımlı değildir:
+1. **Sıfır Sunucu Bağımlılığı:** Vakitler uzak bir sunucudan çekilmez; `js/motor.js` içerisindeki astronomik güneş açısı formülleri ve `js/db.js` içerisindeki il/ilçe koordinat + Diyanet sapma katsayıları kullanılarak anlık ve çevrimdışı olarak hesaplanır.
+2. **Kesintisiz Yerel Alarm Sistemi:** Uygulama kapalıyken veya cihazda internet yokken bile Android'in yerel `AlarmManager` ve `LocalNotifications` altyapısını kullanarak tam vaktinde ezan/bildirim uyarısı üretir.
+3. **Düşük Donanım Dostu:** Eski Android sürümlerinde (Android 6.0 Marshmallow ve üzeri) ve düşük RAM'li cihazlarda bile takılmadan akıcı çalışacak şekilde saf HTML5, CSS3 ve bağımlılıksız Vanilla JavaScript ile geliştirilmiştir.
 
-Modern Arayüz: Cam efekti (glassmorphism), vakte göre değişen arka plan resimleri ve şık bir koyu tema içerir.
+---
 
-Otomatik Bildirimler (Sunucusuz): GitHub Actions kullanılarak, her gün Öğle, İkindi, Akşam ve Yatsı vakitlerinde tam ezan saatinde bildirim gönderilir. (İmsak ve Güneş vakitlerinde rahatsız etmemek için bildirim gönderilmez).
+## ✨ Kapsamlı Özellikler
 
-Çoklu Sayfa Yapısı: Ana ekranın yanı sıra Kıble, Zikir, Ramazan ve Dini Günler için ayrı, şık ve yumuşak geçişli sayfalar.
+### 1. 🕰️ Çevrimdışı Astronomik Vakit Motoru ve Diyanet Kalibrasyonu
+* **81 İl ve Tüm İlçeler:** Türkiye'nin tüm il ve ilçeleri için enlem, boylam, rakım ve Diyanet İşleri Başkanlığı temkin süreleri entegre edilmiştir.
+* **Anlık Geri Sayım Sayacı:** Bir sonraki vakte kalan süreyi saat, dakika ve saniye cinsinden canlı takip eder; vakit girdiğinde aktif vakit kartını ve arka plan temasını (İmsak, Güneş, Öğle, İkindi, Akşam, Yatsı) otomatik değiştirir.
+* **Haftalık İmsakiye Tablosu:** Bulunduğunuz konuma ait önümüzdeki 7 günün 6 vakitlik (İmsak, Güneş, Öğle, İkindi, Akşam, Yatsı) çizelgesini tek ekranda sunar.
 
-Ramazan'a Özel Tasarım: Ramazan sayfasında süzülen yıldızlar, hilal süslemeleri ve özel karşılama ekranı.
+### 2. 🔔 Yerel Bildirimler, Ezan Alarmı ve Dini Gün Hatırlatıcıları
+* **Tam Çevrimdışı Planlama:** İl/ilçe seçildiği anda cihaz hafızasına yerel bildirim planları işlenir; uçak modunda veya internetsiz ortamlarda dahi vakit bildirimleri kesintiye uğramaz.
+* **2026–2028 Dini Gün ve Kandil Takvimi:** Regaip, Miraç, Berat, Kadir Gecesi, Mevlid Kandili, Ramazan ve Kurban Bayramı gibi mübarek gün ve geceler uygulamaya gömülüdür; ilgili günün sabahında saat **09:00'da** otomatik tebrik ve hatırlatma bildirimi gönderir.
+* **Pil Optimizasyonu Koruması:** Android sistemlerinin arka plan bildirimlerini uyutmasını önlemek için `RECEIVE_BOOT_COMPLETED`, `SCHEDULE_EXACT_ALARM` ve `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` izinleriyle yapılandırılmıştır.
 
-Dini Günler Takvimi: 2026, 2027 ve 2028 yılları için kandil, bayram ve mübarek günler; her birine kalan gün sayısını gösteren geri sayım özelliği ile birlikte.
+### 3. 🧭 Gerçek Kıble Pusulası ve 8 Çizme (∞) Sensör Kalibrasyonu
+* **Büyük Daire (Great Circle) Formülü:** Kayıtlı il/ilçenin koordinatlarını veya cihazın anlık GPS konumunu baz alarak Kâbe'ye (`21.4225° K, 39.8262° D`) olan gerçek coğrafi açıyı derece cinsinden hesaplar.
+* **Canlı Dönen Pusula Kadranı:** Telefonun manyetometre/pusula sensörünü (`deviceorientationabsolute`) kullanarak kadranı gerçek zamanlı döndürür. Kâbe açısıyla `±4°` tolerans aralığında hizalandığında kadran **yeşil renge** döner, onay rozeti gösterir ve titreşimle geri bildirim verir.
+* **8 Çizme Kalibrasyon Rehberi:** Manyetik sapmaları gidermek için sayfa açılışında ve üst menüdeki **∞** butonuna basıldığında kullanıcının telefonu havada yatay 8 şeklinde hareket ettirmesini gösteren etkileşimli SVG animasyonu sunar.
+* **Sensörsüz Cihaz Desteği:** Pusula sensörü bulunmayan cihazlarda veya masaüstü tarayıcılarda sabit coğrafi yön tarifini otomatik devreye alır.
 
-Akıllı Konum Hafızası: Uygulama ilk açıldığında konum sorar, seçilen il/ilçe localStorage'a kaydedilir ve bir daha sormaz.
+### 4. 📿 Gerçek Dijital LCD Zikirmatik
+* **Klasik Fiziksel Zikirmatik Tasarımı:** Gerçek dijital LCD ekran görünümü, büyük dokunmatik sayım butonu ve yanlışlıkla sıfırlamayı önleyen korumalı sıfırlama mekanizması içerir.
+* **Hedef ve Tur Takibi:** 33, 99 veya kullanıcının belirlediği özel hedeflere ulaşıldığında görsel/titreşimli uyarı verir; sayfa kapatılsa bile kaldığınız sayıyı `localStorage` üzerinde güvenle saklar.
 
-Hızlı Erişim ve Geri Bildirim: Yan menüden "Yakındaki Camiler" uyarısı (SweetAlert2 ile) ve GitHub Issues'e doğrudan geri bildirim gönderme.
+### 5. 📅 Saf Matematiksel Hicri Takvim Algoritması
+* Tarayıcıların veya eski Android WebView sürümlerinin kararsız `Intl` takvim motorlarına güvenmek yerine, doğrudan **Kuveyt/Diyanet saf matematiksel Jülyen dönüşüm algoritmasını** (`miladidenHicriye`) kullanır. Hicri gün, ay ve yıl bilgisini hiçbir zaman Miladi aya düşmeden hatasız gösterir.
 
-DOSYA YAPISI
-text
+### 6. 📲 Android Ana Ekran Widget'ı
+* Native Java (`VakitWidgetProvider.java`) ile geliştirilen ana ekran bileşeni sayesinde uygulamayı açmaya gerek kalmadan telefonun ana ekranından o güne ait tüm 6 vakti ve seçili konumu anlık olarak görüntüleyebilirsiniz.
+
+---
+
+## 🛠️ Kurulum ve Derleme Rehberi
+
+### Yöntem 1: Web ve PWA Olarak Kullanım
+1. Tarayıcıdan canlı adresi açın: **`https://novalang-dev.github.io/vakit-rehberim`**
+2. Konum simgesinden il ve ilçenizi seçin.
+3. Chrome/Edge menüsünden **"Ana Ekrana Ekle"** veya **"Uygulamayı Yükle"** seçeneğine dokunarak çevrimdışı uygulama olarak cihazınıza kaydedin.
+
+### Yöntem 2: GitHub Actions Üzerinden Otomatik Android APK Üretimi
+Yerel bilgisayara Android Studio veya ağır SDK kurmaya gerek kalmadan, bulut üzerinde otomatik APK derleme hattı kuruludur:
+1. Repoya yapılan her `push` işleminde (veya **Actions** sekmesinden manuel tetiklemede) `.github/workflows/apk.yml` iş akışı çalışır.
+2. Node.js 20, Java 17 ve Capacitor 6 ortamı otomatik hazırlanır; `minSdkVersion = 23` (Android 6.0+) ve native Ana Ekran Widget dosyaları projeye enjekte edilir.
+3. Derleme tamamlandığında **Actions → Android APK Derle (v1.2.0) → Artifacts** bölümünden **`Vakit-Rehberim-v1.2.0`** arşivini indirip içindeki `app-debug.apk` dosyasını telefonunuza kurabilirsiniz.
+
+---
+
+## 📂 Detaylı Dosya ve Klasör Mimarisi
+
+```text
 vakit-rehberim/
-├── index.html          # Ana arayüz iskeleti
-├── kible.html          # Kıble Pusulası sayfası
-├── zikir.html          # Zikirmatik sayfası
-├── ramazan.html        # Ramazan Ayı özel sayfası
-├── dini_gunler.html    # Dini Günler ve Geceler takvimi
-├── manifest.json       # PWA kurulum ayarları
-├── sw.js               # Service Worker (Önbellek ve offline çalışma)
-├── README.md           # Bu dosya
-├── package.json        # Node.js bağımlılıkları (bildirim için)
-├── send-push.js        # GitHub Actions ile bildirim gönderen robot
-├── .github/workflows/push.yml # Bildirim zamanlayıcısı (Her 3 dakikada bir)
-├── assets/             # Arka plan resimleri ve ikonlar
+├── index.html                  # Ana vakit ekranı, canlı geri sayım, haftalık tablo ve yan menü
+├── kible.html                  # Gerçek Kıble pusulası, GPS hesaplayıcı ve 8 çizme kalibrasyonu
+├── zikir.html                  # Dijital LCD ekranlı zikirmatik arayüzü
+├── ramazan.html                # Ramazan imsakiyesi, iftar ve sahur geri sayım ekranı
+├── manifest.json               # PWA ikon, tema rengi ve tam ekran uygulama manifestosu
+├── sw.js                       # Çevrimdışı önbellekleme (Service Worker - v1.2.0)
+├── capacitor.config.json       # Capacitor uygulama kimliği (com.novalang.vakitrehberim)
+├── package.json                # Capacitor Android, bildirim ve depolama bağımlılıkları
+├── README.md                   # Proje dokümantasyonu
 ├── css/
-│   └── style.css       # Modern, cam efektli tasarım
-└── js/
-    ├── db.js           # (ÇOK ÖNEMLİ) 1.8 MB'lık veritabanı
-    ├── motor.js        # (ÇOK ÖNEMLİ) Astronomik hesaplama beyni
-    ├── app.js          # Ana mantık, geri sayım ve konum seçimi
-    ├── icerikler.js    # Ayet, Hadis, Dua verileri
-    └── zikirmatik.js   # Zikir sayacı mantığı
-⚠️ Önemli Not: Eski api.js dosyası (harici API'lere bağlanan yapı) tamamen silinmiştir. Proje artık dışarıya bağımlı değildir.
-
-TEKNİK DETAYLAR VE MİMARİ
-1. Veri Kaynağı ve Hesaplama (Sıfır Sapma)
-Diyanet'in resmi API'si (token gerektirdiği için) kullanılmamaktadır. Bunun yerine:
-
-js/db.js içerisinde tüm illerin koordinatları (lat, lng, alt) ve o güne ait Diyanet sapmalarını temsil eden şifrelenmiş harf dizileri (har) bulunur.
-
-js/motor.js içindeki getTimes(yil, ay, gun, il, ilce) fonksiyonu, önce standart astronomik hesaplamayı yapar. Ardından db.js'den o günün harf şifresini çözer ve saati Diyanet ile birebir aynı olacak şekilde kalibre eder.
-
-2. Arayüz ve Tasarım
-HTML ve CSS ile tamamen responsive (mobil uyumlu) tasarlanmıştır.
-
-Vakitler (İmsak, Güneş, Öğle, İkindi, Akşam, Yatsı) yatay bir menüde gösterilir.
-
-Geri sayım sayacı, bir sonraki vakte kalan süreyi saniye saniye günceller.
-
-Vakit değiştiğinde body etiketine eklenen class ile arka plan resmi ve renk teması otomatik değişir.
-
-Sayfalar arası geçişlerde beyaz ekran yanıp sönmesini engelleyen yumuşak (fade-in) animasyonu eklendi.
-
-3. PWA (Progressive Web App)
-manifest.json sayesinde kullanıcılar uygulamayı telefona "Ana Ekrana Ekle" yapabilir.
-
-sw.js (Service Worker) sayesinde tüm HTML, CSS, JS ve resim dosyaları önbelleğe alınır. İnternet kesilse dahi uygulama açılmaya devam eder.
-
-4. Bildirim Sistemi (GitHub Actions)
-Herhangi bir sunucuya ihtiyaç duymadan, tamamen ücretsiz bir şekilde çalışır.
-
-.github/workflows/push.yml dosyası her 3 dakikada bir çalışarak o anki saati kontrol eder.
-
-send-push.js dosyası, eğer o an bir ezan vaktiyse (Öğle, İkindi, Akşam, Yatsı) web-push kütüphanesi ile kullanıcıya bildirim yollar.
-
-Hafıza Sistemi: Aynı vakit için birden fazla bildirim gitmemesi adına .son-bildirim.json hafızası kullanılır (GitHub Actions Cache ile korunur).
-
-GELECEK GÜNCELLEMELER (YAPILACAKLAR)
-□ Kıble Pusulası: Cihaz sensörünü (DeviceOrientation) kullanarak çalışan gerçek bir pusula.
-□ Kabe Açısı ve Uzaklığı: Konuma göre Kabe'ye olan kuş uçuşu mesafenin ve açının hesaplanması.
-□ Güneş/Ay Durumu: Ana ekrana güneşin doğuş/batış grafiğinin eklenmesi.
-□ Dini Günler Otomasyonu: Dini günlerin statik tarihler yerine otomatik hesaplanması.
-
-Bu proje, tamamen bağımsız ve açık kaynak ruhuyla, "daha hafif ve daha hızlı" bir alternatif yaratmak için geliştirilmiştir.
+│   └── style.css               # Responsive tasarım, cam efektli kartlar ve sabit alt navigasyon
+├── js/
+│   ├── app.js                  # Ana uygulama döngüsü, Hicri algoritma, kandil bildirimleri
+│   ├── motor.js                # Güneş açısı ve astronomik namaz vakti hesaplama motoru
+│   ├── db.js                   # 81 il ve tüm ilçelerin koordinat/temkin veritabanı
+│   ├── icerikler.js            # Günlük ayet, hadis-i şerif ve dua arşivi
+│   └── zikirmatik.js           # Zikirmatik sayaç, hedef ve hafıza yönetimi
+├── assets/                     # Vakitlere özel arka plan görselleri ve uygulama ikonu
+└── .github/
+    └── workflows/
+        ├── static.yml          # GitHub Pages otomatik web yayınlama iş akışı
+        └── apk.yml             # Otomatik Android 6.0+ APK ve Java Widget derleme robotu
