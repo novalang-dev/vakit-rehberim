@@ -90,38 +90,10 @@ async function yerelBildirimleriPlanla(city, dist) {
     }
 
     const bildirimListesi = [];
-    const bugun = new Date();
-    const simdiMs = bugun.getTime();
-    const bildirimVakitleri = ['ogle', 'ikindi', 'aksam', 'yatsi'];
-    let bildirimId = 100;
+    const simdiMs = new Date().getTime();
 
-    for (let i = 0; i < 7; i++) {
-      const hedefTarih = new Date(bugun);
-      hedefTarih.setDate(bugun.getDate() + i);
-      const y = hedefTarih.getFullYear();
-      const m = hedefTarih.getMonth() + 1;
-      const d = hedefTarih.getDate();
-
-      const gunlukVakit = getTimes(y, m, d, city, dist);
-      if (!gunlukVakit) continue;
-
-      for (const key of bildirimVakitleri) {
-        const saatStr = gunlukVakit[key];
-        if (!saatStr) continue;
-        const [saat, dakika] = saatStr.split(':').map(Number);
-        const alarmZamani = new Date(y, m - 1, d, saat, dakika, 0, 0);
-
-        if (alarmZamani.getTime() > simdiMs) {
-          bildirimListesi.push({
-            id: bildirimId++,
-            title: `${VAKIT_NAMES[key]} Vakti (${dist})`,
-            body: `${dist} için ${VAKIT_NAMES[key]} ezanı vakti girdi (${saatStr}).`,
-            schedule: { at: alarmZamani, allowWhileIdle: true }
-          });
-        }
-      }
-    }
-
+    // Vakit ezanı ve Evet/Hayır kaza soruları Android native VakitSoruReceiver tarafından yönetilir.
+    // Burada yalnızca mübarek gün/kandil bildirimleri planlanır:
     let diniGunSayaci = 0;
     for (const dg of DINI_GUNLER_BILDIRIM) {
       if (diniGunSayaci >= 3) break;
@@ -165,7 +137,6 @@ async function widgetVerisiniGuncelle(city, dist, vakitler) {
     if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Preferences) {
       await window.Capacitor.Plugins.Preferences.set({ key: 'vakit_widget_data', value: veri });
     }
-    // Ekranı yenileme sinyali gönder (onResume servisi tetikler)
     window.dispatchEvent(new Event('visibilitychange'));
   } catch (e) {}
 }
@@ -250,7 +221,7 @@ function renderWeeklyTable(vakitler, city, dist) {
   tbody.innerHTML = '';
   const gunler = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
   const bugun = new Date();
-  for(let i=0; i<7; i++) {
+  for (let i = 0; i < 7; i++) {
     let hedefTarih = new Date(bugun);
     hedefTarih.setDate(bugun.getDate() + i);
     const y = hedefTarih.getFullYear();
@@ -270,11 +241,17 @@ function renderWeeklyTable(vakitler, city, dist) {
 }
 
 function gununIcerikleriniYukle() {
-  if(typeof Icerikler === 'undefined') return;
-  const a = Icerikler.genelAyetler[Math.floor(Math.random() * Icerikler.genelAyetler.length)];
-  document.getElementById('gununAyeti').textContent = `"${a.metin}" (${a.kaynak})`;
-  const h = Icerikler.genelHadisler[Math.floor(Math.random() * Icerikler.genelHadisler.length)];
-  document.getElementById('gununHadisi').textContent = `"${h.metin}" (${h.kaynak})`;
+  if (typeof Icerikler !== 'undefined') {
+    const a = Icerikler.genelAyetler[Math.floor(Math.random() * Icerikler.genelAyetler.length)];
+    document.getElementById('gununAyeti').textContent = `"${a.metin}" (${a.kaynak})`;
+    const h = Icerikler.genelHadisler[Math.floor(Math.random() * Icerikler.genelHadisler.length)];
+    document.getElementById('gununHadisi').textContent = `"${h.metin}" (${h.kaynak})`;
+  }
+
+  const tbEl = document.getElementById('tarihteBugun');
+  if (tbEl && typeof tarihteBugunGetir === 'function') {
+    tbEl.textContent = tarihteBugunGetir();
+  }
 }
 
 function sonrakiVakitBul(vakitler) {
@@ -285,7 +262,7 @@ function sonrakiVakitBul(vakitler) {
     return { key, name: VAKIT_NAMES[key], min: h * 60 + m };
   });
   for (const v of sirali) { if (v.min > nowMin) return v; }
-  return sirali[0]; 
+  return sirali[0];
 }
 
 function aktifVakitBul(vakitler) {
@@ -295,7 +272,7 @@ function aktifVakitBul(vakitler) {
     const [h, m] = (vakitler[key] || '00:00').split(':').map(Number);
     return { key, min: h * 60 + m };
   });
-  let aktifKey = 'yatsi'; 
+  let aktifKey = 'yatsi';
   for (const v of sirali) {
     if (v.min <= nowMin) { aktifKey = v.key; } else { break; }
   }
@@ -306,8 +283,8 @@ function geriSayimBaslat(vakitler) {
   if (geriSayimInterval) clearInterval(geriSayimInterval);
   function tick() {
     const next = sonrakiVakitBul(vakitler);
-    const aktif = aktifVakitBul(vakitler); 
-    document.body.className = aktif; 
+    const aktif = aktifVakitBul(vakitler);
+    document.body.className = aktif;
     document.getElementById('hedefVakitAdi').textContent = `${next.name.toUpperCase()} EZANINA KALAN SÜRE`;
     const now = new Date();
     let target = new Date();
@@ -369,20 +346,20 @@ function setupMenuAndModals() {
   const closeLocationBtn = document.getElementById('closeLocationBtn');
   const openLocationBtn = document.getElementById('openLocationBtn');
 
-  if(!sideMenu) return;
+  if (!sideMenu) return;
 
   function closeMenu() { sideMenu.classList.remove('open'); menuOverlay.classList.remove('open'); }
 
   openMenuBtn.addEventListener('click', () => { sideMenu.classList.add('open'); menuOverlay.classList.add('open'); });
   closeMenuBtn.addEventListener('click', closeMenu);
   menuOverlay.addEventListener('click', closeMenu);
-  
+
   menuAyarlar.addEventListener('click', () => { closeMenu(); settingsModal.classList.add('open'); });
   closeSettingsBtn.addEventListener('click', () => settingsModal.classList.remove('open'));
 
   menuCamiler.addEventListener('click', () => {
     closeMenu();
-    Swal.fire({ icon: 'info', title: 'Yakındaki Camiler', text: 'Çok yakında bu özellik aktif olacak!', confirmButtonText: 'Tamam' });
+    window.location.href = 'geo:0,0?q=cami';
   });
 
   menuKible.addEventListener('click', () => { window.location.href = 'kible.html'; });
@@ -393,11 +370,11 @@ function setupMenuAndModals() {
   });
 
   const openLoc = () => {
-    closeMenu(); 
-    locationModal.classList.add('open'); 
+    closeMenu();
+    locationModal.classList.add('open');
     const ilSelect = document.getElementById('ilSelect');
     const ilceSelect = document.getElementById('ilceSelect');
-    
+
     if (typeof IL_ILCE_DB !== 'undefined') {
       ilSelect.innerHTML = '<option value="">İl Seçin</option>';
       Object.keys(IL_ILCE_DB).sort((a, b) => a.localeCompare(b, 'tr')).forEach(il => {
@@ -408,7 +385,7 @@ function setupMenuAndModals() {
       ilSelect.onchange = (e) => {
         ilceSelect.innerHTML = '<option value="">İlçe Seçin</option>';
         const ilceler = IL_ILCE_DB[e.target.value];
-        if(ilceler) {
+        if (ilceler) {
           Object.keys(ilceler).sort((a, b) => a.localeCompare(b, 'tr')).forEach(ilce => {
             const opt = document.createElement('option'); opt.value = ilce; opt.textContent = ilce;
             ilceSelect.appendChild(opt);
@@ -424,13 +401,13 @@ function setupMenuAndModals() {
       };
     }
   };
-  
+
   openLocationBtn.addEventListener('click', openLoc);
   closeLocationBtn.addEventListener('click', () => locationModal.classList.remove('open'));
-  
+
   const toggleWeekly = document.getElementById('toggleWeekly');
   const weeklyTableContainer = document.getElementById('weeklyTableContainer');
-  if(toggleWeekly) {
+  if (toggleWeekly) {
     toggleWeekly.addEventListener('change', (e) => {
       weeklyTableContainer.style.display = e.target.checked ? 'block' : 'none';
     });
@@ -451,15 +428,15 @@ function setupMenuAndModals() {
 document.addEventListener('DOMContentLoaded', async () => {
   setupMenuAndModals();
   await ilkAcilisIzinleriniIste();
-  
+
   let kayitliIl = localStorage.getItem(SECILI_SEHIR_KEY);
   let kayitliIlce = localStorage.getItem(SECILI_ILCE_KEY);
-  
+
   if (!kayitliIl || !kayitliIlce) {
     setTimeout(() => {
       document.getElementById('openLocationBtn').click();
     }, 500);
   } else {
-    yukle(kayitliIl, kayitliIlce); 
+    yukle(kayitliIl, kayitliIlce);
   }
 });
