@@ -1,10 +1,12 @@
-const CACHE_NAME = 'vakit-rehberim-v1.2.0-fix2';
+const CACHE_NAME = 'vakit-rehberim-v1.3.0';
 
 const ASSETS = [
   './',
   './index.html',
   './kible.html',
   './zikir.html',
+  './kaza.html',
+  './esma.html',
   './ramazan.html',
   './dini_gunler.html',
   './manifest.json',
@@ -14,6 +16,7 @@ const ASSETS = [
   './js/motor.js',
   './js/icerikler.js',
   './js/zikirmatik.js',
+  './js/esma_tarih.js',
   './assets/imsak.jpg',
   './assets/sabah.jpg',
   './assets/ogle.jpg',
