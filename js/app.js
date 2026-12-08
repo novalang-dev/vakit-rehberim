@@ -50,7 +50,6 @@ const DINI_GUNLER_BILDIRIM = [
 
 let geriSayimInterval = null;
 let sonAktifVakit = null;
-let sonBildirimDakikasi = -1;
 
 async function ilkAcilisIzinleriniIste() {
   if (!window.Capacitor || !Capacitor.Plugins) return false;
@@ -87,8 +86,7 @@ async function yerelBildirimleriPlanla(city, dist) {
   try {
     const bekleyenler = await LocalNotifications.getPending();
     if (bekleyenler && bekleyenler.notifications && bekleyenler.notifications.length > 0) {
-      const temizlenecekler = bekleyenler.notifications.filter(n => n.id !== 9999);
-      if (temizlenecekler.length > 0) await LocalNotifications.cancel({ notifications: temizlenecekler });
+      await LocalNotifications.cancel({ notifications: bekleyenler.notifications });
     }
 
     const bildirimListesi = [];
@@ -147,39 +145,15 @@ async function yerelBildirimleriPlanla(city, dist) {
   }
 }
 
-async function sabitBildirimGuncelle(vakitler, next, kalanSureStr) {
-  if (!window.Capacitor || !Capacitor.Plugins || !Capacitor.Plugins.LocalNotifications) return;
-  const aktifMi = localStorage.getItem(SABIT_BILDIRIM_KEY) === 'true';
-  const { LocalNotifications } = Capacitor.Plugins;
-
-  if (!aktifMi) {
-    await LocalNotifications.cancel({ notifications: [{ id: 9999 }] }).catch(() => {});
-    return;
-  }
-
-  const simdiDakika = new Date().getMinutes();
-  if (simdiDakika === sonBildirimDakikasi) return;
-  sonBildirimDakikasi = simdiDakika;
-
-  const hhmm = kalanSureStr.slice(0, 5);
-  await LocalNotifications.schedule({
-    notifications: [{
-      id: 9999,
-      title: `${next.name} Vaktine ${hhmm} kaldı`,
-      body: `İmsak ${vakitler.imsak} • Öğle ${vakitler.ogle} • İkindi ${vakitler.ikindi} • Akşam ${vakitler.aksam} • Yatsı ${vakitler.yatsi}`,
-      ongoing: true,
-      autoCancel: false
-    }]
-  }).catch(() => {});
-}
-
-async function widgetVerisiniKaydet(konumAdi, vakitler) {
+async function widgetVerisiniGuncelle(city, dist, vakitler) {
   try {
     const hicri = typeof miladidenHicriye === 'function' ? miladidenHicriye(new Date()) : null;
     const hicriMetin = hicri ? `${hicri.gun} ${hicri.ay}` : '';
+    const aktifMi = localStorage.getItem(SABIT_BILDIRIM_KEY) !== 'false';
     const veri = JSON.stringify({
-      konum: konumAdi,
+      konum: `${dist} / ${city}`,
       hicri: hicriMetin,
+      sabitAktif: aktifMi,
       imsak: vakitler.imsak,
       gunes: vakitler.gunes,
       ogle: vakitler.ogle,
@@ -192,23 +166,6 @@ async function widgetVerisiniKaydet(konumAdi, vakitler) {
       await window.Capacitor.Plugins.Preferences.set({ key: 'vakit_widget_data', value: veri });
     }
   } catch (e) {}
-}
-
-async function widgetVerisiniGuncelle(city, dist, vakitler) {
-  if (!window.Capacitor || !Capacitor.Plugins || !Capacitor.Plugins.Preferences) return;
-  const { Preferences } = Capacitor.Plugins;
-  await Preferences.set({
-    key: 'vakit_widget_data',
-    value: JSON.stringify({
-      konum: `${dist} / ${city}`,
-      imsak: vakitler.imsak,
-      gunes: vakitler.gunes,
-      ogle: vakitler.ogle,
-      ikindi: vakitler.ikindi,
-      aksam: vakitler.aksam,
-      yatsi: vakitler.yatsi
-    })
-  });
 }
 
 const HICRI_AYLAR = [
@@ -255,7 +212,6 @@ function tarihleriGuncelle() {
   const now = new Date();
   const mevcutDakika = now.getMinutes();
 
-  // Saniyede bir DOM'u yormamak için sadece dakika değiştiğinde tarihleri güncelle
   if (mevcutDakika === sonGuncellenenDakika) return;
   sonGuncellenenDakika = mevcutDakika;
 
@@ -359,9 +315,7 @@ function geriSayimBaslat(vakitler) {
     const hh = String(Math.floor(diff / 3600000)).padStart(2, '0');
     const mm = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
     const ss = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
-    const kalanStr = `${hh}:${mm}:${ss}`;
-    document.getElementById('geriSayim').textContent = kalanStr;
-    sabitBildirimGuncelle(vakitler, next, kalanStr);
+    document.getElementById('geriSayim').textContent = `${hh}:${mm}:${ss}`;
     if (sonAktifVakit !== aktif) {
       sonAktifVakit = aktif;
       renderHorizontalVakitler(vakitler, aktif);
@@ -482,10 +436,12 @@ function setupMenuAndModals() {
 
   const toggleSabitBildirim = document.getElementById('toggleSabitBildirim');
   if (toggleSabitBildirim) {
-    toggleSabitBildirim.checked = localStorage.getItem(SABIT_BILDIRIM_KEY) === 'true';
+    toggleSabitBildirim.checked = localStorage.getItem(SABIT_BILDIRIM_KEY) !== 'false';
     toggleSabitBildirim.addEventListener('change', (e) => {
       localStorage.setItem(SABIT_BILDIRIM_KEY, e.target.checked);
-      sonBildirimDakikasi = -1;
+      const il = localStorage.getItem(SECILI_SEHIR_KEY);
+      const ilce = localStorage.getItem(SECILI_ILCE_KEY);
+      if (il && ilce) yukle(il, ilce);
     });
   }
 }
