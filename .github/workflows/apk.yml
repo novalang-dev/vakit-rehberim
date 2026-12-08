@@ -79,7 +79,6 @@ jobs:
           </shape>
           EOF
 
-          # ÖZEL SABİT BİLDİRİM TASARIMI (İç içe girmeyi önleyen 2 katmanlı temiz düzen)
           cat << 'EOF' > android/app/src/main/res/layout/sabit_bildirim.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -137,7 +136,6 @@ jobs:
           </LinearLayout>
           EOF
 
-          # WIDGET TASARIMI (Android 6'da eksiye düşmeyen TextView kalan süre gösterimi)
           cat << 'EOF' > android/app/src/main/res/layout/vakit_widget.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -332,7 +330,6 @@ jobs:
                       AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
                       if (am == null) return;
 
-                      // 1) Her dakika başında kalan süreyi güncelleyen alarm (Android 6 uyumlu, asla eksiye düşmez)
                       long simdi = System.currentTimeMillis();
                       long sonrakiDakika = ((simdi / 60000L) + 1L) * 60000L + 200L;
 
@@ -345,7 +342,6 @@ jobs:
                       Intent serviceIntent = new Intent(context, VakitForegroundService.class);
                       PendingIntent servicePi = PendingIntent.getService(context, 7778, serviceIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-                      // 2) Tam vakit girdiğinde Evet/Hayır kaza sorusu soran alarm
                       Intent soruIntent = new Intent(context, VakitSoruReceiver.class);
                       soruIntent.putExtra("girenVakit", hedefIsim);
                       if ("Güneş".equals(hedefIsim)) { soruIntent.putExtra("oncekiVakitAd", "Sabah"); soruIntent.putExtra("oncekiKazaKey", "sabah"); }
@@ -534,7 +530,6 @@ jobs:
                       VakitWidgetProvider.sonrakiDakikaVeVakitAlarmiKur(this, hedefMillis, hedefIsim);
                   }
 
-                  // Özel satır düzenli RemoteViews (Asla iç içe girmez ve Android 6'da eksiye düşmez)
                   RemoteViews customView = new RemoteViews(getPackageName(), R.layout.sabit_bildirim);
                   customView.setTextViewText(R.id.notif_konum_hedef, konum + " • " + hedefIsim);
                   customView.setTextViewText(R.id.notif_kalan_metin, kalanStr + " kaldı");
@@ -654,7 +649,7 @@ jobs:
             done
           fi
 
-       - name: İmzalı Release APK Oluştur (Keystore)
+      - name: İmzalı Release APK Oluştur (Keystore)
         run: |
           keytool -genkey -v -keystore "$GITHUB_WORKSPACE/vakit-release.jks" -alias vakitkey \
             -keyalg RSA -keysize 2048 -validity 10000 \
@@ -667,7 +662,6 @@ jobs:
             -Pandroid.injected.signing.store.password=vakit123456 \
             -Pandroid.injected.signing.key.alias=vakitkey \
             -Pandroid.injected.signing.key.password=vakit123456
-
 
       - name: İmzalı APK Dosyasını İndirmeye Sun
         uses: actions/upload-artifact@v4
