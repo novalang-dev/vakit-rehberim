@@ -148,9 +148,11 @@ const HICRI_AYLAR = [
 ];
 
 function miladidenHicriye(date) {
-  let d = date.getDate();
-  let m = date.getMonth() + 1;
-  let y = date.getFullYear();
+  // Diyanet İşleri Başkanlığı hilal gözlem takvimiyle tam uyum için +1 gün kalibrasyonu
+  const kalibreTarih = new Date(date.getTime() + 86400000);
+  let d = kalibreTarih.getDate();
+  let m = kalibreTarih.getMonth() + 1;
+  let y = kalibreTarih.getFullYear();
 
   if (m < 3) {
     y -= 1;
