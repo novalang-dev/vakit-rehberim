@@ -100,7 +100,7 @@ jobs:
                       android:layout_height="wrap_content"
                       android:layout_alignParentStart="true"
                       android:layout_centerVertical="true"
-                      android:text="Vakit Rehberim"
+                      android:text="Sıradaki Vakit"
                       android:textColor="#F8FAFC"
                       android:textSize="13sp"
                       android:textStyle="bold" />
@@ -484,7 +484,6 @@ jobs:
                   SharedPreferences prefs = getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE);
                   String rawData = prefs.getString("vakit_widget_data", null);
 
-                  String konum = "Vakit Rehberim";
                   String imsak = "--:--", gunes = "--:--", ogle = "--:--", ikindi = "--:--", aksam = "--:--", yatsi = "--:--";
                   long hedefMillis = System.currentTimeMillis() + 3600000L;
                   String hedefIsim = "Vakit";
@@ -492,7 +491,6 @@ jobs:
                   try {
                       if (rawData != null) {
                           JSONObject obj = new JSONObject(rawData);
-                          konum = obj.optString("konum", "Vakit Rehberim");
                           imsak = obj.optString("imsak", "--:--");
                           gunes = obj.optString("gunes", "--:--");
                           ogle = obj.optString("ogle", "--:--");
@@ -531,7 +529,7 @@ jobs:
                   }
 
                   RemoteViews customView = new RemoteViews(getPackageName(), R.layout.sabit_bildirim);
-                  customView.setTextViewText(R.id.notif_konum_hedef, konum + " • " + hedefIsim);
+                  customView.setTextViewText(R.id.notif_konum_hedef, hedefIsim + " vaktine kalan:");
                   customView.setTextViewText(R.id.notif_kalan_metin, kalanStr + " kaldı");
                   customView.setTextViewText(R.id.n_imsak, "İmsak\n" + imsak);
                   customView.setTextViewText(R.id.n_gunes, "Güneş\n" + gunes);
