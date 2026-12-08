@@ -165,6 +165,8 @@ async function widgetVerisiniGuncelle(city, dist, vakitler) {
     if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Preferences) {
       await window.Capacitor.Plugins.Preferences.set({ key: 'vakit_widget_data', value: veri });
     }
+    // Ekranı yenileme sinyali gönder (onResume servisi tetikler)
+    window.dispatchEvent(new Event('visibilitychange'));
   } catch (e) {}
 }
 
