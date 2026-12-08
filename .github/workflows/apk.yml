@@ -194,7 +194,6 @@ jobs:
               android:widgetCategory="home_screen" />
           EOF
 
-          # 1) ANA EKRAN WIDGET SAĞLAYICI
           cat << 'EOF' > android/app/src/main/java/com/novalang/vakitrehberim/VakitWidgetProvider.java
           package com.novalang.vakitrehberim;
 
@@ -323,7 +322,6 @@ jobs:
           }
           EOF
 
-          # 2) GÖRÜNÜR VE SESSİZ SABİT BİLDİRİM SERVİSİ (HYPEROS / ANDROID 15 UYUMLU)
           cat << 'EOF' > android/app/src/main/java/com/novalang/vakitrehberim/VakitForegroundService.java
           package com.novalang.vakitrehberim;
 
@@ -498,26 +496,41 @@ jobs:
           }
           EOF
 
-          # MainActivity'ye hem açılışta hem arayüz geri döndüğünde servisi tetikleyen metod ekle
           MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
           if [ -n "$MAIN_ACT" ]; then
-            sed -i 's/super.onCreate(savedInstanceState);/super.onCreate(savedInstanceState);\n        servisiBaslat();/' "$MAIN_ACT"
-            sed -i '/public class MainActivity/a \
-              public void servisiBaslat() {\
-                  try {\
-                      android.content.Intent i = new android.content.Intent(this, VakitForegroundService.class);\
-                      if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {\
-                          startForegroundService(i);\
-                      } else {\
-                          startService(i);\
-                      }\
-                  } catch (Exception ignored) {}\
-              }\
-              @Override\
-              public void onResume() {\
-                  super.onResume();\
-                  servisiBaslat();\
-              }' "$MAIN_ACT"
+            cat << 'EOF' > "$MAIN_ACT"
+          package com.novalang.vakitrehberim;
+
+          import android.content.Intent;
+          import android.os.Build;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  servisiBaslat();
+              }
+
+              @Override
+              public void onResume() {
+                  super.onResume();
+                  servisiBaslat();
+              }
+
+              public void servisiBaslat() {
+                  try {
+                      Intent i = new Intent(this, VakitForegroundService.class);
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                          startForegroundService(i);
+                      } else {
+                          startService(i);
+                      }
+                  } catch (Exception ignored) {}
+              }
+          }
+          EOF
           fi
 
           sed -i '/<\/application>/i \
