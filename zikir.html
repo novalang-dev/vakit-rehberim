@@ -3,259 +3,358 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Zikirmatik</title>
+  <title>Zikirmatik - Vakit Rehberim</title>
   <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-512.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <link rel="stylesheet" href="css/style.css">
   <style>
-    html, body { max-width: 100%; overflow-x: hidden; }
-    body { padding-bottom: 80px !important; }
-    .bottom-nav {
-      position: fixed !important; bottom: 0 !important;
-      left: 0 !important; right: 0 !important;
-      width: 100% !important; z-index: 999 !important;
+    body {
+      padding-bottom: 85px !important;
     }
-
-    /* Hedef ve Zikir Seçim Barı */
-    .zikir-controls {
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-      margin: 0.8rem auto 1.2rem;
-      flex-wrap: wrap;
-      padding: 0 12px;
+    .bottom-nav, nav#tabs {
+      position: fixed !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+      height: 64px !important;
+      display: flex !important;
+      justify-content: space-around !important;
+      align-items: center !important;
+      background: rgba(11, 61, 46, 0.96) !important;
+      border-top: 1px solid rgba(255, 255, 255, 0.15) !important;
+      z-index: 9999 !important;
     }
-    .hedef-chip {
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      color: #e2e8f0;
-      padding: 6px 14px;
-      border-radius: 20px;
-      font-size: 0.85rem;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    .hedef-chip.active {
-      background: var(--primary-gold, #f5b041);
-      color: #000;
-      font-weight: bold;
-      border-color: var(--primary-gold, #f5b041);
-    }
-
-    /* Gerçek Yüzük Zikirmatik Gövdesi */
-    .zikirmatik-body {
-      width: 260px;
-      height: 330px;
-      margin: 0 auto;
-      background: linear-gradient(145deg, #134e4a, #062825);
-      border: 4px solid #d4af37;
-      border-radius: 85px 85px 125px 125px;
-      box-shadow: 0 18px 35px rgba(0, 0, 0, 0.55), inset 0 4px 12px rgba(255, 255, 255, 0.15);
+    .zikir-container {
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 24px 20px 20px;
-      position: relative;
-      user-select: none;
+      padding: 1rem;
+      gap: 1rem;
     }
-
-    /* Üst Gold Halka Detayı */
-    .zikirmatik-body::before {
-      content: "VAKİT REHBERİM";
-      font-size: 0.65rem;
-      letter-spacing: 2px;
-      color: rgba(212, 175, 55, 0.85);
-      font-weight: bold;
-      margin-bottom: 10px;
-    }
-
-    /* Dijital LCD Ekran */
-    .lcd-screen {
-      width: 195px;
-      height: 76px;
-      background: #9ead86;
-      border: 4px solid #1e293b;
+    .aktif-zikir-kart {
+      width: 100%;
+      max-width: 340px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(245, 176, 65, 0.45);
       border-radius: 14px;
-      box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.45);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 6px 12px;
-      font-family: 'Courier New', Courier, monospace;
-      color: #111827;
-    }
-    .lcd-top {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.72rem;
-      font-weight: bold;
-      opacity: 0.8;
-    }
-    .lcd-number {
-      font-size: 2.5rem;
-      font-weight: 900;
-      text-align: right;
-      line-height: 1;
-      letter-spacing: 2px;
-    }
-
-    /* Küçük Reset ve Ses/Titreşim Tuşları */
-    .mini-buttons {
-      width: 185px;
-      display: flex;
-      justify-content: space-between;
-      margin-top: 14px;
-      padding: 0 8px;
-    }
-    .mini-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: linear-gradient(145deg, #cbd5e1, #94a3b8);
-      border: 2px solid #475569;
-      box-shadow: 0 3px 5px rgba(0, 0, 0, 0.4);
-      color: #0f172a;
-      font-size: 0.75rem;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .mini-btn:active {
-      transform: scale(0.92);
-    }
-    .mini-btn-label {
-      font-size: 0.62rem;
-      color: #cbd5e1;
-      margin-top: 3px;
+      padding: 0.85rem 1rem;
       text-align: center;
     }
-
-    /* Büyük Ana Zikir Butonu */
-    .big-count-btn {
-      width: 112px;
-      height: 112px;
-      border-radius: 50%;
-      margin-top: 10px;
-      background: radial-gradient(circle at 35% 35%, #f8fafc, #cbd5e1 65%, #64748b);
-      border: 5px solid #d4af37;
-      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.6), inset 0 3px 6px rgba(255, 255, 255, 0.8);
-      cursor: pointer;
-      transition: transform 0.06s ease, box-shadow 0.06s ease;
-      -webkit-tap-highlight-color: transparent;
+    .aktif-zikir-isim {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #f5b041;
+      margin-bottom: 4px;
     }
-    .big-count-btn:active {
-      transform: scale(0.93) translateY(2px);
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6), inset 0 2px 4px rgba(0, 0, 0, 0.3);
-    }
-
-    /* Alt Toplam Bilgi */
-    .toplam-zikir-bilgi {
-      margin-top: 1.2rem;
+    .aktif-zikir-hedef-bilgi {
       font-size: 0.85rem;
       color: #cbd5e1;
+    }
+    .hedef-ayar-satir {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      width: 100%;
+      max-width: 340px;
+    }
+    .hedef-input {
+      width: 110px;
+      padding: 0.55rem 0.7rem;
+      border-radius: 10px;
+      border: 1px solid rgba(245, 176, 65, 0.4);
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .hedef-btn {
+      background: rgba(245, 176, 65, 0.2);
+      color: #f5b041;
+      border: 1px solid rgba(245, 176, 65, 0.45);
+      border-radius: 10px;
+      padding: 0.55rem 0.85rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lcd-ekran {
+      width: 100%;
+      max-width: 320px;
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 2px solid rgba(245, 176, 65, 0.5);
+      border-radius: 20px;
+      padding: 1.2rem;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+    .lcd-sayi {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 3.6rem;
+      font-weight: 700;
+      color: #f5b041;
+      letter-spacing: 3px;
+      line-height: 1.1;
+    }
+    .lcd-ilerleme {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f5b041, #22c55e);
+      transition: width 0.2s ease;
+    }
+    .zikir-dokun-btn {
+      width: 175px;
+      height: 175px;
+      border-radius: 50%;
+      border: 5px solid rgba(245, 176, 65, 0.6);
+      background: radial-gradient(circle at 30% 30%, #15803d, #064e3b);
+      color: #fff;
+      font-size: 1.3rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), inset 0 4px 10px rgba(255, 255, 255, 0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.08s ease;
+    }
+    .zikir-dokun-btn:active {
+      transform: scale(0.94);
+    }
+    .alt-kontroller {
+      display: flex;
+      gap: 0.8rem;
+    }
+    .kontrol-btn {
+      padding: 0.6rem 1.1rem;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(30, 41, 59, 0.9);
+      color: #e2e8f0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
   </style>
 </head>
 <body>
-  <header class="top-section" style="padding-top: 1.5rem;">
+  <header class="top-section" style="padding-top: 1.2rem;">
     <div class="header-nav">
       <button class="icon-btn" onclick="window.location.href='index.html'"><i class="fa-solid fa-arrow-left"></i></button>
       <span class="app-name">Zikirmatik</span>
-      <div style="width: 40px;"></div>
+      <button class="icon-btn" onclick="window.location.href='esma.html'" title="Esmaül Hüsna"><i class="fa-solid fa-star-and-crescent"></i></button>
     </div>
   </header>
 
-  <main class="main-content" style="text-align: center;">
-    <!-- Hedef Seçimi -->
-    <div class="zikir-controls" id="hedefSecici">
-      <button class="hedef-chip active" data-hedef="33">33</button>
-      <button class="hedef-chip" data-hedef="99">99</button>
-      <button class="hedef-chip" data-hedef="100">100</button>
-      <button class="hedef-chip" data-hedef="1000">1000</button>
-      <button class="hedef-chip" data-hedef="0">Serbest</button>
-      <div id="aktifZikirBilgi" style="text-align: center; margin: 10px auto; padding: 10px 16px; background: rgba(245, 176, 65, 0.15); border: 1px solid rgba(245, 176, 65, 0.4); border-radius: 12px; color: #f5b041; font-weight: 700; font-size: 1.05rem; max-width: 320px;">
-  Serbest Zikir
-</div>
-
+  <main class="main-content zikir-container">
+    <!-- Çekilen Zikir ve Hedef Bilgisi -->
+    <div class="aktif-zikir-kart">
+      <div id="zikirBaslik" class="aktif-zikir-isim">Serbest Zikir</div>
+      <div id="zikirAltBilgi" class="aktif-zikir-hedef-bilgi">Hedef: 33 defa</div>
     </div>
 
-    <!-- Gerçek Zikirmatik Gövdesi -->
-    <div class="zikirmatik-body">
-      <div class="lcd-screen">
-        <div class="lcd-top">
-          <span id="lcdHedef">HEDEF: 33</span>
-          <span id="lcdTur">TUR: 0</span>
-        </div>
-        <div id="zikirSayi" class="lcd-number">00000</div>
-      </div>
-
-      <div class="mini-buttons">
-        <div>
-          <button id="zikirTitresim" class="mini-btn" title="Titreşim Aç/Kapat"><i class="fa-solid fa-mobile-screen-button"></i></button>
-          <div class="mini-btn-label" id="titresimDurum">TİTREŞİM</div>
-        </div>
-        <div>
-          <button id="zikirSifirla" class="mini-btn" title="Sıfırla"><i class="fa-solid fa-rotate-left"></i></button>
-          <div class="mini-btn-label">SIFIRLA</div>
-        </div>
-      </div>
-
-      <button id="zikirArtir" class="big-count-btn" aria-label="Zikir Çek"></button>
+    <!-- Hedef Belirleme -->
+    <div class="hedef-ayar-satir">
+      <button class="hedef-btn" onclick="hizliHedef(33)">33</button>
+      <button class="hedef-btn" onclick="hizliHedef(99)">99</button>
+      <input type="number" id="hedefInput" class="hedef-input" min="1" placeholder="Hedef">
+      <button class="hedef-btn" onclick="manuelHedefKaydet()">Ayarla</button>
     </div>
 
-    <div class="toplam-zikir-bilgi">
-      Genel Toplam Zikir: <strong id="genelToplamZikir" style="color: var(--primary-gold, #f5b041);">0</strong>
+    <!-- LCD Sayaç Ekranı -->
+    <div class="lcd-ekran">
+      <div id="sayacDeger" class="lcd-sayi">0</div>
+      <div id="ilerlemeMetni" class="lcd-ilerleme">0 / 33</div>
+      <div class="progress-bar-bg">
+        <div id="progressFill" class="progress-bar-fill"></div>
+      </div>
+    </div>
+
+    <!-- Büyük Zikir Butonu -->
+    <button id="zikirArtirBtn" class="zikir-dokun-btn" onclick="zikirCek()">
+      <i class="fa-solid fa-fingerprint" style="font-size: 2.2rem; color: #f5b041;"></i>
+      <span>ZİKİR ÇEK</span>
+    </button>
+
+    <!-- Sıfırla ve Ses Aç/Kapat -->
+    <div class="alt-kontroller">
+      <button class="kontrol-btn" onclick="sayaciSifirla()">
+        <i class="fa-solid fa-rotate-left"></i> Sıfırla
+      </button>
+      <button id="sesDurumBtn" class="kontrol-btn" onclick="sesDegistir()">
+        <i class="fa-solid fa-volume-high"></i> Ses: Açık
+      </button>
     </div>
   </main>
 
+  <!-- ALT MENÜ -->
   <nav id="tabs" class="bottom-nav">
     <button onclick="window.location.href='index.html'"><i class="fa-solid fa-clock"></i><span>Vakitler</span></button>
     <button onclick="window.location.href='kible.html'"><i class="fa-solid fa-compass"></i><span>Kıble</span></button>
     <button class="active" onclick="window.location.href='zikir.html'"><i class="fa-solid fa-circle-dot"></i><span>Zikir</span></button>
-    <button onclick="window.location.href='ramazan.html'"><i class="fa-solid fa-moon"></i><span>Ramazan</span></button>
+    <button onclick="window.location.href='kaza.html'"><i class="fa-solid fa-list-check"></i><span>Kaza</span></button>
   </nav>
 
-  <script src="js/zikirmatik.js"></script>
   <script>
+    let sayac = 0;
+    let hedef = 33;
+    let zikirAdi = 'Serbest Zikir';
+    let sesAcik = localStorage.getItem('zikir_ses_acik') !== 'false';
+    let audioCtx = null;
 
+    // Web Audio API ile "dııt dııt" uyarısı üreten fonksiyon
+    function diitDiitCal() {
+      if (!sesAcik) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
 
+        const simdi = audioCtx.currentTime;
 
-ZikirMatik.init();
+        // 1. Dııt
+        const osc1 = audioCtx.createOscillator();
+        const gain1 = audioCtx.createGain();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(880, simdi);
+        gain1.gain.setValueAtTime(0.35, simdi);
+        gain1.gain.exponentialRampToValueAtTime(0.001, simdi + 0.16);
+        osc1.connect(gain1);
+        gain1.connect(audioCtx.destination);
+        osc1.start(simdi);
+        osc1.stop(simdi + 0.17);
 
-</script>
-
-<script>
-  window.addEventListener('DOMContentLoaded', () => {
-    const params = new URLSearchParams(window.location.search);
-    const gelenAd = params.get('ad') || localStorage.getItem('secili_zikir_adi');
-    const gelenHedef = parseInt(params.get('hedef') || localStorage.getItem('secili_zikir_hedef'), 10);
-
-    if (gelenAd && gelenHedef > 0) {
-      // 1. Zikir adını ve hedefini ekrana yaz
-      const bilgiKutusu = document.getElementById('aktifZikirBilgi');
-      if (bilgiKutusu) {
-        bilgiKutusu.innerHTML = `📿 ${gelenAd} <span style="display:block; font-size:0.82rem; color:#e2e8f0; font-weight:400; margin-top:3px;">Hedef: ${gelenHedef} defa</span>`;
-      }
-
-      // 2. Zikirmatik hedef değişkenini ve olası input/display alanlarını güncelle
-      localStorage.setItem('zikir_hedef', gelenHedef);
-      localStorage.setItem('hedef', gelenHedef);
-      if (typeof hedef !== 'undefined') window.hedef = gelenHedef;
-      if (typeof target !== 'undefined') window.target = gelenHedef;
-
-      const hedefEl = document.getElementById('hedefGosterge') || document.getElementById('hedefSayi') || document.getElementById('targetDisplay') || document.getElementById('hedef');
-      if (hedefEl) {
-        if (hedefEl.tagName === 'INPUT') hedefEl.value = gelenHedef;
-        else hedefEl.textContent = gelenHedef;
-      }
-
-      // 3. Tek seferlik aktarımı temizle (sonraki normal girişlerde takılı kalmasın)
-      localStorage.removeItem('secili_zikir_adi');
-      localStorage.removeItem('secili_zikir_hedef');
+        // 2. Dııt (0.24 saniye sonra)
+        const osc2 = audioCtx.createOscillator();
+        const gain2 = audioCtx.createGain();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(1046, simdi + 0.24);
+        gain2.gain.setValueAtTime(0.35, simdi + 0.24);
+        gain2.gain.exponentialRampToValueAtTime(0.001, simdi + 0.45);
+        osc2.connect(gain2);
+        gain2.connect(audioCtx.destination);
+        osc2.start(simdi + 0.24);
+        osc2.stop(simdi + 0.46);
+      } catch (e) {}
     }
-  });
-</script>
 
+    function ekraniGuncelle() {
+      document.getElementById('sayacDeger').textContent = sayac;
+      document.getElementById('zikirBaslik').textContent = zikirAdi;
+      document.getElementById('zikirAltBilgi').textContent = `Hedef: ${hedef} defa`;
+      document.getElementById('ilerlemeMetni').textContent = `${sayac} / ${hedef}`;
+      document.getElementById('hedefInput').value = hedef;
+
+      const yuzde = Math.min(100, Math.round((sayac / Math.max(1, hedef)) * 100));
+      document.getElementById('progressFill').style.width = `${yuzde}%`;
+
+      document.getElementById('sesDurumBtn').innerHTML = sesAcik
+        ? '<i class="fa-solid fa-volume-high"></i> Ses: Açık'
+        : '<i class="fa-solid fa-volume-xmark"></i> Ses: Kapalı';
+    }
+
+    function verileriKaydet() {
+      localStorage.setItem('zikir_sayac', sayac);
+      localStorage.setItem('zikir_hedef', hedef);
+      localStorage.setItem('zikir_aktif_ad', zikirAdi);
+    }
+
+    function zikirCek() {
+      sayac++;
+      verileriKaydet();
+      ekraniGuncelle();
+
+      // Hafif dokunuş titreşimi
+      if (navigator.vibrate) navigator.vibrate(25);
+
+      // Tam hedefe ulaşıldığında
+      if (sayac === hedef) {
+        diitDiitCal();
+        if (navigator.vibrate) navigator.vibrate([200, 100, 250]);
+
+        Swal.fire({
+          icon: 'success',
+          title: 'Hedef Tamamlandı!',
+          text: `${zikirAdi} için ${hedef} adet zikir tamamlandı. Allah kabul etsin.`,
+          confirmButtonText: 'Tamam',
+          confirmButtonColor: '#0b3d2e'
+        });
+      }
+    }
+
+    function hizliHedef(yeniHedef) {
+      hedef = yeniHedef;
+      sayac = 0;
+      zikirAdi = 'Serbest Zikir';
+      verileriKaydet();
+      ekraniGuncelle();
+    }
+
+    function manuelHedefKaydet() {
+      const val = parseInt(document.getElementById('hedefInput').value, 10);
+      if (val && val > 0) {
+        hedef = val;
+        sayac = 0;
+        verileriKaydet();
+        ekraniGuncelle();
+      }
+    }
+
+    function sayaciSifirla() {
+      sayac = 0;
+      verileriKaydet();
+      ekraniGuncelle();
+    }
+
+    function sesDegistir() {
+      sesAcik = !sesAcik;
+      localStorage.setItem('zikir_ses_acik', sesAcik);
+      ekraniGuncelle();
+    }
+
+    // Sayfa açıldığında Esmaül Hüsna'dan gelen parametreleri veya kayıtlı veriyi yükle
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const urlIsim = params.get('isim') || params.get('ad');
+      const urlHedef = parseInt(params.get('hedef'), 10);
+
+      if (urlIsim && urlHedef > 0) {
+        zikirAdi = `Ya ${urlIsim}`;
+        hedef = urlHedef;
+        sayac = 0;
+        verileriKaydet();
+      } else {
+        sayac = parseInt(localStorage.getItem('zikir_sayac') || '0', 10);
+        hedef = parseInt(localStorage.getItem('zikir_hedef') || '33', 10);
+        zikirAdi = localStorage.getItem('zikir_aktif_ad') || 'Serbest Zikir';
+      }
+
+      ekraniGuncelle();
+    });
+  </script>
 </body>
 </html>
