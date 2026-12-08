@@ -9,11 +9,11 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <link rel="stylesheet" href="css/style.css">
-<style>
+  <style>
     html, body {
       max-width: 100%;
       overflow-x: hidden;
-      transform: none !important; /* position: fixed'in bozulmasını engeller */
+      transform: none !important;
       filter: none !important;
     }
     body {
@@ -33,7 +33,6 @@
       border-top: 1px solid rgba(255, 255, 255, 0.15) !important;
       z-index: 9999 !important;
     }
-
     .side-menu {
       z-index: 10002 !important;
       bottom: 0 !important;
@@ -42,7 +41,6 @@
     .side-menu-footer {
       padding-bottom: 80px !important;
     }
-    
     .horizontal-menu {
       display: grid !important;
       grid-template-columns: repeat(6, 1fr) !important;
@@ -59,8 +57,6 @@
     }
     .h-vakit-item .h-name { font-size: 0.72rem !important; }
     .h-vakit-item .h-time { font-size: 0.8rem !important; }
-
-    /* Haftalık tablodaki Yatsı sütununun da taşmaması için */
     .weekly-table-container {
       width: 100% !important;
       overflow-x: auto !important;
@@ -81,13 +77,15 @@
       <button id="closeMenuBtn" class="close-btn"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <ul class="side-menu-list">
+      <li onclick="window.location.href='esma.html'"><div class="menu-icon"><i class="fa-solid fa-star-and-crescent"></i></div> Esmaül Hüsna</li>
+      <li onclick="window.location.href='kaza.html'"><div class="menu-icon"><i class="fa-solid fa-list-check"></i></div> Kaza Namazları</li>
       <li id="menuAyarlar"><div class="menu-icon"><i class="fa-solid fa-sliders"></i></div> Ayarlar</li>
-      <li id="menuCamiler"><div class="menu-icon"><i class="fa-solid fa-mosque"></i></div> Yakındaki Camiler</li>
-      <li id="menuKible"><div class="menu-icon"><i class="fa-solid fa-compass"></i></div> Kıble Pusulası</li>
-      <li id="menuDiniGunler"><div class="menu-icon"><i class="fa-solid fa-calendar-days"></i></div> Dini Günler</li>
+      <li id="menuCamiler" onclick="window.open('geo:0,0?q=cami', '_blank')"><div class="menu-icon"><i class="fa-solid fa-mosque"></i></div> Yakındaki Camiler</li>
+      <li id="menuKible" onclick="window.location.href='kible.html'"><div class="menu-icon"><i class="fa-solid fa-compass"></i></div> Kıble Pusulası</li>
+      <li id="menuDiniGunler" onclick="window.location.href='dini_gunler.html'"><div class="menu-icon"><i class="fa-solid fa-calendar-days"></i></div> Dini Günler</li>
       <li id="menuGeriBildirim"><div class="menu-icon"><i class="fa-solid fa-comment-dots"></i></div> Geri Bildirim</li>
     </ul>
-    <div class="side-menu-footer"><span>v1.1.4</span></div>
+    <div class="side-menu-footer"><span>v1.3.1</span></div>
   </div>
   <div id="menuOverlay" class="menu-overlay"></div>
 
@@ -192,18 +190,10 @@
         <div class="card-icon"><i class="fa-solid fa-mosque"></i></div>
         <div class="card-text"><strong>Bir Hadis</strong><p id="gununHadisi">Yükleniyor...</p></div>
       </div>
-<div class="daily-card" style="margin-top: 0.8rem;">
- <div style="background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 16px; margin-top: 12px; display: flex; align-items: flex-start; gap: 14px; text-align: left;">
-  <div style="color: #f5b041; font-size: 1.5rem; margin-top: 2px;">
-    <i class="fa-solid fa-landmark"></i>
-  </div>
-  <div style="flex: 1;">
-    <div style="color: #f5b041; font-weight: 700; font-size: 0.95rem; margin-bottom: 6px;">İslami Tarihte Bugün</div>
-    <p id="tarihteBugun" style="color: #e2e8f0; font-size: 0.88rem; line-height: 1.45; margin: 0;">Yükleniyor...</p>
-  </div>
-</div>
-
-
+      <div class="info-card">
+        <div class="card-icon"><i class="fa-solid fa-landmark"></i></div>
+        <div class="card-text"><strong>İslami Tarihte Bugün</strong><p id="tarihteBugun">Yükleniyor...</p></div>
+      </div>
     </div>
   </main>
 
@@ -219,8 +209,7 @@
   <script src="js/motor.js"></script>
   <script src="js/icerikler.js"></script>
   <script src="js/zikirmatik.js"></script>
-<script src="js/esma_tarih.js"></script>
-
+  <script src="js/esma_tarih.js"></script>
   <script src="js/app.js"></script>
   <script>
     if ('serviceWorker' in navigator && !window.Capacitor) {
