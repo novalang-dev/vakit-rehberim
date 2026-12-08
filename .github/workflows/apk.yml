@@ -27,7 +27,7 @@ jobs:
       - name: Web Dosyalarını www Klasörüne Hazırla
         run: |
           mkdir -p www
-          cp -r *.html css js assets manifest.json sw.js www/ 2>/dev/null || true
+          cp -r *.html css js assets icons manifest.json sw.js www/ 2>/dev/null || true
 
       - name: Capacitor Paketlerini Kur ve Android Projesini Oluştur
         run: |
@@ -46,13 +46,14 @@ jobs:
           <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\
           <uses-permission android:name="android.permission.WAKE_LOCK" />\
           <uses-permission android:name="android.permission.VIBRATE" />\
+          <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\
+          <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />\
           <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />' $MANIFEST
 
-      - name: Hepsi Bir Arada Saat + Tarih + Geri Sayım + Vakit Widget Ekle
+      - name: Widget ve Canlı Geri Sayan Sabit Bildirim Servisini Ekle
         run: |
           mkdir -p android/app/src/main/res/drawable android/app/src/main/res/layout android/app/src/main/res/xml android/app/src/main/java/com/novalang/vakitrehberim
 
-          # Widget Ana Arka Planı
           cat << 'EOF' > android/app/src/main/res/drawable/widget_bg.xml
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android">
@@ -65,7 +66,6 @@ jobs:
           </shape>
           EOF
 
-          # Vakit Kutu Arka Planı
           cat << 'EOF' > android/app/src/main/res/drawable/widget_item_bg.xml
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android">
@@ -74,7 +74,6 @@ jobs:
           </shape>
           EOF
 
-          # Geri Sayım Şerit Arka Planı
           cat << 'EOF' > android/app/src/main/res/drawable/widget_banner_bg.xml
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android">
@@ -83,7 +82,6 @@ jobs:
           </shape>
           EOF
 
-          # Tam Kapsamlı Widget Arayüzü
           cat << 'EOF' > android/app/src/main/res/layout/vakit_widget.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -94,7 +92,6 @@ jobs:
               android:background="@drawable/widget_bg"
               android:padding="14dp">
 
-              <!-- Üst Bölüm: Sol Tarafta Büyük Canlı Saat, Sağ Tarafta Miladi + Hicri Tarih ve Konum -->
               <RelativeLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
@@ -142,7 +139,6 @@ jobs:
                   </LinearLayout>
               </RelativeLayout>
 
-              <!-- Orta Bölüm: Sıradaki Vakit ve Canlı Geri Sayım Şeridi -->
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
@@ -171,7 +167,6 @@ jobs:
                       android:textStyle="bold" />
               </LinearLayout>
 
-              <!-- Alt Bölüm: 6 Vakit Kutuları -->
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
@@ -199,7 +194,7 @@ jobs:
               android:widgetCategory="home_screen" />
           EOF
 
-          # Java Widget Sağlayıcı (Tarih + Hicri + Konum + Canlı Geri Sayım)
+          # 1) ANA EKRAN WIDGET SAĞLAYICI
           cat << 'EOF' > android/app/src/main/java/com/novalang/vakitrehberim/VakitWidgetProvider.java
           package com.novalang.vakitrehberim;
 
@@ -216,7 +211,7 @@ jobs:
 
           public class VakitWidgetProvider extends AppWidgetProvider {
 
-              private long saatToMillisBugun(String saatStr) {
+              public static long saatToMillisBugun(String saatStr) {
                   try {
                       String[] parts = saatStr.split(":");
                       Calendar cal = Calendar.getInstance();
@@ -298,7 +293,170 @@ jobs:
           }
           EOF
 
+          # 2) CANLI GERİ SAYAN SABİT BİLDİRİM SERVİSİ (ASLA 37.DK TAKILMAZ)
+          cat << 'EOF' > android/app/src/main/java/com/novalang/vakitrehberim/VakitForegroundService.java
+          package com.novalang.vakitrehberim;
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.app.Service;
+          import android.appwidget.AppWidgetManager;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.os.Build;
+          import android.os.Handler;
+          import android.os.IBinder;
+          import android.os.Looper;
+          import androidx.core.app.NotificationCompat;
+          import org.json.JSONObject;
+
+          public class VakitForegroundService extends Service {
+              private static final String CHANNEL_ID = "vakit_sabit_kanal";
+              private static final int NOTIF_ID = 6161;
+              private final Handler handler = new Handler(Looper.getMainLooper());
+              private final Runnable guncelleGorevi = new Runnable() {
+                  @Override
+                  public void run() {
+                      bildirimiVeWidgetiGuncelle();
+                      handler.postDelayed(this, 60000); // Her dakika vakit değişimini kontrol et
+                  }
+              };
+
+              @Override
+              public void onCreate() {
+                  super.onCreate();
+                  kanalOlustur();
+                  startForeground(NOTIF_ID, bildirimOlustur());
+                  handler.post(guncelleGorevi);
+              }
+
+              @Override
+              public int onStartCommand(Intent intent, int flags, int startId) {
+                  bildirimiVeWidgetiGuncelle();
+                  return START_STICKY;
+              }
+
+              private void kanalOlustur() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      NotificationChannel channel = new NotificationChannel(
+                          CHANNEL_ID,
+                          "Sabit Vakit Sayacı",
+                          NotificationManager.IMPORTANCE_LOW
+                      );
+                      channel.setShowBadge(false);
+                      channel.setSound(null, null);
+                      NotificationManager nm = getSystemService(NotificationManager.class);
+                      if (nm != null) nm.createNotificationChannel(channel);
+                  }
+              }
+
+              private Notification bildirimOlustur() {
+                  SharedPreferences prefs = getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE);
+                  String rawData = prefs.getString("vakit_widget_data", null);
+
+                  String konum = "Vakit Rehberim";
+                  String altSatir = "Vakit verileri bekleniyor...";
+                  long hedefMillis = System.currentTimeMillis() + 3600000L;
+                  String hedefIsim = "Vakit";
+
+                  try {
+                      if (rawData != null) {
+                          JSONObject obj = new JSONObject(rawData);
+                          konum = obj.optString("konum", "Vakit Rehberim");
+                          String imsak = obj.optString("imsak", "--:--");
+                          String gunes = obj.optString("gunes", "--:--");
+                          String ogle = obj.optString("ogle", "--:--");
+                          String ikindi = obj.optString("ikindi", "--:--");
+                          String aksam = obj.optString("aksam", "--:--");
+                          String yatsi = obj.optString("yatsi", "--:--");
+
+                          altSatir = "İmsak " + imsak + " | Öğle " + ogle + " | İkindi " + ikindi + " | Akşam " + aksam + " | Yatsı " + yatsi;
+
+                          String[] isimler = {"İmsak", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı"};
+                          String[] saatler = {imsak, gunes, ogle, ikindi, aksam, yatsi};
+                          long simdi = System.currentTimeMillis();
+                          hedefMillis = -1;
+
+                          for (int i = 0; i < saatler.length; i++) {
+                              long m = VakitWidgetProvider.saatToMillisBugun(saatler[i]);
+                              if (m > simdi) {
+                                  hedefMillis = m;
+                                  hedefIsim = isimler[i];
+                                  break;
+                              }
+                          }
+                          if (hedefMillis == -1) {
+                              long yarinImsak = VakitWidgetProvider.saatToMillisBugun(imsak);
+                              if (yarinImsak != -1) {
+                                  hedefMillis = yarinImsak + 86400000L;
+                                  hedefIsim = "İmsak";
+                              }
+                          }
+                      }
+                  } catch (Exception ignored) {}
+
+                  Intent intent = new Intent(this, MainActivity.class);
+                  PendingIntent pi = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE);
+
+                  NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
+                      .setSmallIcon(R.mipmap.ic_launcher)
+                      .setContentTitle(konum + " • " + hedefIsim + " vaktine kalan:")
+                      .setContentText(altSatir)
+                      .setStyle(new NotificationCompat.BigTextStyle().bigText(altSatir))
+                      .setOngoing(true)
+                      .setOnlyAlertOnce(true)
+                      .setContentIntent(pi)
+                      .setPriority(NotificationCompat.PRIORITY_LOW);
+
+                  if (hedefMillis > System.currentTimeMillis()) {
+                      builder.setWhen(hedefMillis);
+                      builder.setShowWhen(true);
+                      builder.setUsesChronometer(true);
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                          builder.setChronometerCountDown(true);
+                      }
+                  }
+
+                  return builder.build();
+              }
+
+              private void bildirimiVeWidgetiGuncelle() {
+                  NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                  if (nm != null) {
+                      nm.notify(NOTIF_ID, bildirimOlustur());
+                  }
+                  Intent widgetIntent = new Intent(this, VakitWidgetProvider.class);
+                  widgetIntent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
+                  int[] ids = AppWidgetManager.getInstance(this).getAppWidgetIds(new ComponentName(this, VakitWidgetProvider.class));
+                  widgetIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
+                  sendBroadcast(widgetIntent);
+              }
+
+              @Override
+              public void onDestroy() {
+                  handler.removeCallbacks(guncelleGorevi);
+                  super.onDestroy();
+              }
+
+              @Override
+              public IBinder onBind(Intent intent) {
+                  return null;
+              }
+          }
+          EOF
+
+          # MainActivity açıldığında sabit bildirim servisini otomatik başlat
+          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
+          if [ -n "$MAIN_ACT" ]; then
+            sed -i 's/super.onCreate(savedInstanceState);/super.onCreate(savedInstanceState);\n        try { if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) { startForegroundService(new android.content.Intent(this, VakitForegroundService.class)); } else { startService(new android.content.Intent(this, VakitForegroundService.class)); } } catch (Exception ignored) {}/' "$MAIN_ACT"
+          fi
+
           sed -i '/<\/application>/i \
+          <service android:name=".VakitForegroundService" android:enabled="true" android:exported="false" android:foregroundServiceType="specialUse" />\
           <receiver android:name=".VakitWidgetProvider" android:exported="true">\
               <intent-filter>\
                   <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\
@@ -310,8 +468,8 @@ jobs:
         run: |
           npx cap sync android
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
-          ICON_SRC=$(ls www/assets/*.png 2>/dev/null | head -n 1)
-          if [ -n "$ICON_SRC" ]; then
+          ICON_SRC="www/icons/icon-512.png"
+          if [ -f "$ICON_SRC" ]; then
             for dir in android/app/src/main/res/mipmap-*; do
               rm -f "$dir"/*.webp "$dir"/*.png 2>/dev/null || true
               cp "$ICON_SRC" "$dir/ic_launcher.png"
