@@ -213,6 +213,21 @@
   </nav>
 
   <script src="js/zikirmatik.js"></script>
-  <script>ZikirMatik.init();</script>
+  <script>
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get('hedef')) {
+  const hedefSayi = parseInt(urlParams.get('hedef'), 10);
+  const esmaIsmi = urlParams.get('isim') || '';
+  localStorage.setItem('zikir_hedef', hedefSayi);
+  const hedefInput = document.getElementById('hedefInput') || document.getElementById('targetInput');
+  if (hedefInput) hedefInput.value = hedefSayi;
+  const baslikEl = document.getElementById('zikirBaslik') || document.querySelector('h2');
+  if (baslikEl && esmaIsmi) baslikEl.textContent = `Ya ${esmaIsmi} (${hedefSayi})`;
+}
+
+
+ZikirMatik.init();
+
+</script>
 </body>
 </html>
