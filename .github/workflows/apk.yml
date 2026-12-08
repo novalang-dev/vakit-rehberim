@@ -1,4 +1,4 @@
-name: Android APK Derle (v1.2.0)
+name: Android Imzali APK Derle (v1.3.1)
 
 on:
   workflow_dispatch:
@@ -50,17 +50,14 @@ jobs:
           <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />\
           <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />' $MANIFEST
 
-      - name: Widget ve Görünür Sessiz Sabit Bildirim Servisini Ekle
+      - name: Widget, Özel Satır Düzenli Sabit Bildirim ve Kaza Sistemini Ekle
         run: |
           mkdir -p android/app/src/main/res/drawable android/app/src/main/res/layout android/app/src/main/res/xml android/app/src/main/java/com/novalang/vakitrehberim
 
           cat << 'EOF' > android/app/src/main/res/drawable/widget_bg.xml
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <gradient
-                  android:startColor="#F20F172A"
-                  android:endColor="#F71E293B"
-                  android:angle="270" />
+              <gradient android:startColor="#F20F172A" android:endColor="#F71E293B" android:angle="270" />
               <corners android:radius="20dp" />
               <stroke android:width="1.5dp" android:color="#80F5B041" />
           </shape>
@@ -82,6 +79,65 @@ jobs:
           </shape>
           EOF
 
+          # ÖZEL SABİT BİLDİRİM TASARIMI (İç içe girmeyi önleyen 2 katmanlı temiz düzen)
+          cat << 'EOF' > android/app/src/main/res/layout/sabit_bildirim.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="vertical"
+              android:background="#0F172A"
+              android:paddingHorizontal="12dp"
+              android:paddingVertical="10dp">
+
+              <RelativeLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginBottom="6dp">
+
+                  <TextView
+                      android:id="@+id/notif_konum_hedef"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_alignParentStart="true"
+                      android:layout_centerVertical="true"
+                      android:text="Vakit Rehberim"
+                      android:textColor="#F8FAFC"
+                      android:textSize="13sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:id="@+id/notif_kalan_metin"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_alignParentEnd="true"
+                      android:layout_centerVertical="true"
+                      android:text="-- sa -- dk"
+                      android:textColor="#F5B041"
+                      android:textSize="13.5sp"
+                      android:textStyle="bold" />
+              </RelativeLayout>
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="horizontal"
+                  android:weightSum="6"
+                  android:background="#1E293B"
+                  android:paddingVertical="5dp"
+                  android:paddingHorizontal="4dp">
+
+                  <TextView android:id="@+id/n_imsak" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:textColor="#E2E8F0" android:textSize="10.5sp" android:lineSpacingExtra="2dp" android:text="İmsak\n--:--"/>
+                  <TextView android:id="@+id/n_gunes" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:textColor="#E2E8F0" android:textSize="10.5sp" android:lineSpacingExtra="2dp" android:text="Güneş\n--:--"/>
+                  <TextView android:id="@+id/n_ogle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:textColor="#E2E8F0" android:textSize="10.5sp" android:lineSpacingExtra="2dp" android:text="Öğle\n--:--"/>
+                  <TextView android:id="@+id/n_ikindi" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:textColor="#E2E8F0" android:textSize="10.5sp" android:lineSpacingExtra="2dp" android:text="İkindi\n--:--"/>
+                  <TextView android:id="@+id/n_aksam" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:textColor="#E2E8F0" android:textSize="10.5sp" android:lineSpacingExtra="2dp" android:text="Akşam\n--:--"/>
+                  <TextView android:id="@+id/n_yatsi" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:textColor="#E2E8F0" android:textSize="10.5sp" android:lineSpacingExtra="2dp" android:text="Yatsı\n--:--"/>
+              </LinearLayout>
+          </LinearLayout>
+          EOF
+
+          # WIDGET TASARIMI (Android 6'da eksiye düşmeyen TextView kalan süre gösterimi)
           cat << 'EOF' > android/app/src/main/res/layout/vakit_widget.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -92,93 +148,26 @@ jobs:
               android:background="@drawable/widget_bg"
               android:padding="14dp">
 
-              <RelativeLayout
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:paddingBottom="8dp">
-
-                  <TextClock
-                      android:id="@+id/widget_canli_saat"
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:layout_alignParentStart="true"
-                      android:layout_centerVertical="true"
-                      android:format24Hour="HH:mm:ss"
-                      android:format12Hour="HH:mm:ss"
-                      android:textColor="#FFFFFF"
-                      android:textSize="26sp"
-                      android:textStyle="bold"
-                      android:fontFamily="sans-serif-medium" />
-
-                  <LinearLayout
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:layout_alignParentEnd="true"
-                      android:layout_centerVertical="true"
-                      android:orientation="vertical"
-                      android:gravity="end">
-
-                      <TextClock
-                          android:id="@+id/widget_miladi_tarih"
-                          android:layout_width="wrap_content"
-                          android:layout_height="wrap_content"
-                          android:format24Hour="d MMMM yyyy, EEEE"
-                          android:format12Hour="d MMMM yyyy, EEEE"
-                          android:textColor="#F8FAFC"
-                          android:textSize="12sp"
-                          android:textStyle="bold" />
-
-                      <TextView
-                          android:id="@+id/widget_hicri_ve_konum"
-                          android:layout_width="wrap_content"
-                          android:layout_height="wrap_content"
-                          android:text="🕌 Vakit Rehberim"
-                          android:textColor="#F5B041"
-                          android:textSize="11sp"
-                          android:paddingTop="2dp" />
+              <RelativeLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingBottom="8dp">
+                  <TextClock android:id="@+id/widget_canli_saat" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_alignParentStart="true" android:layout_centerVertical="true" android:format24Hour="HH:mm" android:format12Hour="HH:mm" android:textColor="#FFFFFF" android:textSize="26sp" android:textStyle="bold" android:fontFamily="sans-serif-medium" />
+                  <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_alignParentEnd="true" android:layout_centerVertical="true" android:orientation="vertical" android:gravity="end">
+                      <TextClock android:id="@+id/widget_miladi_tarih" android:layout_width="wrap_content" android:layout_height="wrap_content" android:format24Hour="d MMMM yyyy, EEEE" android:format12Hour="d MMMM yyyy, EEEE" android:textColor="#F8FAFC" android:textSize="12sp" android:textStyle="bold" />
+                      <TextView android:id="@+id/widget_hicri_ve_konum" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🕌 Vakit Rehberim" android:textColor="#F5B041" android:textSize="11sp" android:paddingTop="2dp" />
                   </LinearLayout>
               </RelativeLayout>
 
-              <LinearLayout
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:orientation="horizontal"
-                  android:gravity="center"
-                  android:background="@drawable/widget_banner_bg"
-                  android:paddingVertical="6dp"
-                  android:paddingHorizontal="10dp"
-                  android:layout_marginBottom="9dp">
-
-                  <TextView
-                      android:id="@+id/widget_hedef_label"
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:text="Sıradaki Vakit: "
-                      android:textColor="#E2E8F0"
-                      android:textSize="12sp" />
-
-                  <Chronometer
-                      android:id="@+id/widget_geri_sayim"
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:countDown="true"
-                      android:textColor="#F5B041"
-                      android:textSize="15sp"
-                      android:textStyle="bold" />
+              <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center" android:background="@drawable/widget_banner_bg" android:paddingVertical="6dp" android:paddingHorizontal="10dp" android:layout_marginBottom="9dp">
+                  <TextView android:id="@+id/widget_hedef_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sıradaki Vakit: " android:textColor="#E2E8F0" android:textSize="12sp" />
+                  <TextView android:id="@+id/widget_geri_sayim_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="-- sa -- dk" android:textColor="#F5B041" android:textSize="14sp" android:textStyle="bold" />
               </LinearLayout>
 
-              <LinearLayout
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:orientation="horizontal"
-                  android:weightSum="6">
-
-                  <TextView android:id="@+id/w_imsak" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="6dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:text="İmsak\n--:--"/>
-                  <TextView android:id="@+id/w_gunes" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="6dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:text="Güneş\n--:--"/>
-                  <TextView android:id="@+id/w_ogle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="6dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:text="Öğle\n--:--"/>
-                  <TextView android:id="@+id/w_ikindi" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="6dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:text="İkindi\n--:--"/>
-                  <TextView android:id="@+id/w_aksam" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="6dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:text="Akşam\n--:--"/>
-                  <TextView android:id="@+id/w_yatsi" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="6dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:text="Yatsı\n--:--"/>
+              <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:weightSum="6">
+                  <TextView android:id="@+id/w_imsak" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="6dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:lineSpacingExtra="2dp" android:text="İmsak\n--:--"/>
+                  <TextView android:id="@+id/w_gunes" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="6dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:lineSpacingExtra="2dp" android:text="Güneş\n--:--"/>
+                  <TextView android:id="@+id/w_ogle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="6dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:lineSpacingExtra="2dp" android:text="Öğle\n--:--"/>
+                  <TextView android:id="@+id/w_ikindi" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="6dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:lineSpacingExtra="2dp" android:text="İkindi\n--:--"/>
+                  <TextView android:id="@+id/w_aksam" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="6dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:lineSpacingExtra="2dp" android:text="Akşam\n--:--"/>
+                  <TextView android:id="@+id/w_yatsi" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="6dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:lineSpacingExtra="2dp" android:text="Yatsı\n--:--"/>
               </LinearLayout>
           </LinearLayout>
           EOF
@@ -186,12 +175,112 @@ jobs:
           cat << 'EOF' > android/app/src/main/res/xml/vakit_widget_info.xml
           <?xml version="1.0" encoding="utf-8"?>
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-              android:minWidth="290dp"
-              android:minHeight="125dp"
-              android:updatePeriodMillis="1800000"
-              android:initialLayout="@layout/vakit_widget"
-              android:resizeMode="horizontal|vertical"
-              android:widgetCategory="home_screen" />
+              android:minWidth="290dp" android:minHeight="125dp" android:updatePeriodMillis="1800000"
+              android:initialLayout="@layout/vakit_widget" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen" />
+          EOF
+
+          cat << 'EOF' > android/app/src/main/java/com/novalang/vakitrehberim/KazaActionReceiver.java
+          package com.novalang.vakitrehberim;
+
+          import android.app.NotificationManager;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.widget.Toast;
+          import org.json.JSONObject;
+
+          public class KazaActionReceiver extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  int notifId = intent.getIntExtra("notifId", 8888);
+                  String cevap = intent.getStringExtra("cevap");
+                  String kazaKey = intent.getStringExtra("kazaKey");
+                  String vakitAdi = intent.getStringExtra("vakitAdi");
+
+                  NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+                  if (nm != null) nm.cancel(notifId);
+
+                  if ("hayir".equals(cevap) && kazaKey != null && !kazaKey.isEmpty()) {
+                      try {
+                          SharedPreferences prefs = context.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE);
+                          String raw = prefs.getString("kaza_namazlari", "{}");
+                          JSONObject obj = new JSONObject(raw);
+                          int mevcut = obj.optInt(kazaKey, 0);
+                          obj.put(kazaKey, mevcut + 1);
+                          prefs.edit().putString("kaza_namazlari", obj.toString()).apply();
+                          Toast.makeText(context, vakitAdi + " kaza çizelgesine +1 eklendi.", Toast.LENGTH_SHORT).show();
+                      } catch (Exception ignored) {}
+                  } else if ("evet".equals(cevap)) {
+                      Toast.makeText(context, "Allah kabul etsin.", Toast.LENGTH_SHORT).show();
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > android/app/src/main/java/com/novalang/vakitrehberim/VakitSoruReceiver.java
+          package com.novalang.vakitrehberim;
+
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Build;
+          import androidx.core.app.NotificationCompat;
+
+          public class VakitSoruReceiver extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  String girenVakit = intent.getStringExtra("girenVakit");
+                  String oncekiVakitAd = intent.getStringExtra("oncekiVakitAd");
+                  String oncekiKazaKey = intent.getStringExtra("oncekiKazaKey");
+                  int notifId = 8800 + (int) (System.currentTimeMillis() % 100);
+
+                  String channelId = "vakit_soru_kanal";
+                  NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm != null) {
+                      NotificationChannel ch = new NotificationChannel(channelId, "Namaz Vakti ve Kaza Hatırlatıcı", NotificationManager.IMPORTANCE_HIGH);
+                      nm.createNotificationChannel(ch);
+                  }
+
+                  Intent evetIntent = new Intent(context, KazaActionReceiver.class);
+                  evetIntent.putExtra("cevap", "evet");
+                  evetIntent.putExtra("notifId", notifId);
+                  PendingIntent evetPi = PendingIntent.getBroadcast(context, notifId * 10 + 1, evetIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+                  Intent hayirIntent = new Intent(context, KazaActionReceiver.class);
+                  hayirIntent.putExtra("cevap", "hayir");
+                  hayirIntent.putExtra("kazaKey", oncekiKazaKey);
+                  hayirIntent.putExtra("vakitAdi", oncekiVakitAd);
+                  hayirIntent.putExtra("notifId", notifId);
+                  PendingIntent hayirPi = PendingIntent.getBroadcast(context, notifId * 10 + 2, hayirIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+                  Intent openApp = new Intent(context, MainActivity.class);
+                  PendingIntent openPi = PendingIntent.getActivity(context, notifId, openApp, PendingIntent.FLAG_IMMUTABLE);
+
+                  String baslik = girenVakit + " Vakti Girdi";
+                  String mesaj = (oncekiVakitAd != null && !oncekiVakitAd.isEmpty())
+                          ? (oncekiVakitAd + " namazınızı kıldınız mı?")
+                          : (girenVakit + " ezanı vakti girdi.");
+
+                  NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
+                          .setSmallIcon(R.mipmap.ic_launcher)
+                          .setContentTitle(baslik)
+                          .setContentText(mesaj)
+                          .setPriority(NotificationCompat.PRIORITY_HIGH)
+                          .setAutoCancel(true)
+                          .setContentIntent(openPi);
+
+                  if (oncekiKazaKey != null && !oncekiKazaKey.isEmpty()) {
+                      builder.addAction(0, "✅ Evet", evetPi);
+                      builder.addAction(0, "❌ Hayır (Kaza Ekle)", hayirPi);
+                  }
+
+                  if (nm != null) nm.notify(notifId, builder.build());
+              }
+          }
           EOF
 
           cat << 'EOF' > android/app/src/main/java/com/novalang/vakitrehberim/VakitWidgetProvider.java
@@ -206,7 +295,6 @@ jobs:
           import android.content.Intent;
           import android.content.SharedPreferences;
           import android.os.Build;
-          import android.os.SystemClock;
           import android.widget.RemoteViews;
           import org.json.JSONObject;
           import java.util.Calendar;
@@ -227,27 +315,54 @@ jobs:
                   }
               }
 
-              public static void sonrakiVakitAlarmiKur(Context context, long hedefMillis) {
+              public static String kalanSureFormatla(long farkMillis) {
+                  if (farkMillis <= 0) return "Vakit girdi";
+                  long toplamDakika = (farkMillis + 59999L) / 60000L;
+                  long saat = toplamDakika / 60;
+                  long dakika = toplamDakika % 60;
+                  if (saat > 0) {
+                      return saat + " sa " + dakika + " dk";
+                  } else {
+                      return dakika + " dk";
+                  }
+              }
+
+              public static void sonrakiDakikaVeVakitAlarmiKur(Context context, long hedefMillis, String hedefIsim) {
                   try {
                       AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-                      Intent intent = new Intent(context, VakitWidgetProvider.class);
-                      intent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
+                      if (am == null) return;
+
+                      // 1) Her dakika başında kalan süreyi güncelleyen alarm (Android 6 uyumlu, asla eksiye düşmez)
+                      long simdi = System.currentTimeMillis();
+                      long sonrakiDakika = ((simdi / 60000L) + 1L) * 60000L + 200L;
+
+                      Intent widgetIntent = new Intent(context, VakitWidgetProvider.class);
+                      widgetIntent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
                       int[] ids = AppWidgetManager.getInstance(context).getAppWidgetIds(new ComponentName(context, VakitWidgetProvider.class));
-                      intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
-                      PendingIntent pi = PendingIntent.getBroadcast(context, 7777, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                      widgetIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
+                      PendingIntent pi = PendingIntent.getBroadcast(context, 7777, widgetIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
                       Intent serviceIntent = new Intent(context, VakitForegroundService.class);
                       PendingIntent servicePi = PendingIntent.getService(context, 7778, serviceIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-                      long tetikZamani = hedefMillis + 500L;
-                      if (am != null) {
-                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                              am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, tetikZamani, pi);
-                              am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, tetikZamani, servicePi);
-                          } else {
-                              am.setExact(AlarmManager.RTC_WAKEUP, tetikZamani, pi);
-                              am.setExact(AlarmManager.RTC_WAKEUP, tetikZamani, servicePi);
-                          }
+                      // 2) Tam vakit girdiğinde Evet/Hayır kaza sorusu soran alarm
+                      Intent soruIntent = new Intent(context, VakitSoruReceiver.class);
+                      soruIntent.putExtra("girenVakit", hedefIsim);
+                      if ("Güneş".equals(hedefIsim)) { soruIntent.putExtra("oncekiVakitAd", "Sabah"); soruIntent.putExtra("oncekiKazaKey", "sabah"); }
+                      else if ("İkindi".equals(hedefIsim)) { soruIntent.putExtra("oncekiVakitAd", "Öğle"); soruIntent.putExtra("oncekiKazaKey", "ogle"); }
+                      else if ("Akşam".equals(hedefIsim)) { soruIntent.putExtra("oncekiVakitAd", "İkindi"); soruIntent.putExtra("oncekiKazaKey", "ikindi"); }
+                      else if ("Yatsı".equals(hedefIsim)) { soruIntent.putExtra("oncekiVakitAd", "Akşam"); soruIntent.putExtra("oncekiKazaKey", "aksam"); }
+                      else if ("İmsak".equals(hedefIsim)) { soruIntent.putExtra("oncekiVakitAd", "Yatsı"); soruIntent.putExtra("oncekiKazaKey", "yatsi"); }
+                      PendingIntent soruPi = PendingIntent.getBroadcast(context, 7779, soruIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                          am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, sonrakiDakika, pi);
+                          am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, sonrakiDakika, servicePi);
+                          am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, hedefMillis, soruPi);
+                      } else {
+                          am.setExact(AlarmManager.RTC_WAKEUP, sonrakiDakika, pi);
+                          am.setExact(AlarmManager.RTC_WAKEUP, sonrakiDakika, servicePi);
+                          am.setExact(AlarmManager.RTC_WAKEUP, hedefMillis, soruPi);
                       }
                   } catch (Exception ignored) {}
               }
@@ -264,8 +379,7 @@ jobs:
                               JSONObject obj = new JSONObject(rawData);
                               String konum = obj.optString("konum", "Vakit Rehberim");
                               String hicri = obj.optString("hicri", "");
-                              String ustBilgi = hicri.isEmpty() ? ("📍 " + konum) : (hicri + " • " + konum);
-                              views.setTextViewText(R.id.widget_hicri_ve_konum, ustBilgi);
+                              views.setTextViewText(R.id.widget_hicri_ve_konum, hicri.isEmpty() ? ("📍 " + konum) : (hicri + " • " + konum));
 
                               String imsak = obj.optString("imsak", "--:--");
                               String gunes = obj.optString("gunes", "--:--");
@@ -289,7 +403,7 @@ jobs:
 
                               for (int i = 0; i < saatler.length; i++) {
                                   long m = saatToMillisBugun(saatler[i]);
-                                  if (m > simdi + 1000L) {
+                                  if (m > simdi) {
                                       hedefMillis = m;
                                       hedefIsim = isimler[i];
                                       break;
@@ -306,8 +420,8 @@ jobs:
                               if (hedefMillis > simdi) {
                                   long fark = hedefMillis - simdi;
                                   views.setTextViewText(R.id.widget_hedef_label, hedefIsim + " vaktine kalan: ");
-                                  views.setChronometer(R.id.widget_geri_sayim, SystemClock.elapsedRealtime() + fark, null, true);
-                                  sonrakiVakitAlarmiKur(context, hedefMillis);
+                                  views.setTextViewText(R.id.widget_geri_sayim_text, kalanSureFormatla(fark));
+                                  sonrakiDakikaVeVakitAlarmiKur(context, hedefMillis, hedefIsim);
                               }
                           }
                       } catch (Exception ignored) {}
@@ -315,7 +429,6 @@ jobs:
                       Intent intent = new Intent(context, MainActivity.class);
                       PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE);
                       views.setOnClickPendingIntent(R.id.widget_root, pendingIntent);
-
                       appWidgetManager.updateAppWidget(appWidgetId, views);
                   }
               }
@@ -338,18 +451,25 @@ jobs:
           import android.content.pm.ServiceInfo;
           import android.os.Build;
           import android.os.IBinder;
+          import android.widget.RemoteViews;
           import androidx.core.app.NotificationCompat;
           import org.json.JSONObject;
 
           public class VakitForegroundService extends Service {
-              private static final String CHANNEL_ID = "vakit_sabit_gosterge_v3";
+              private static final String CHANNEL_ID = "vakit_sabit_gosterge_v4";
               private static final int NOTIF_ID = 6161;
-              private String sonGonderilenAnahtar = "";
 
               @Override
               public void onCreate() {
                   super.onCreate();
-                  kanalOlustur();
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Sabit Vakit Sayacı", NotificationManager.IMPORTANCE_LOW);
+                      channel.setShowBadge(false);
+                      channel.setSound(null, null);
+                      channel.enableVibration(false);
+                      NotificationManager nm = getSystemService(NotificationManager.class);
+                      if (nm != null) nm.createNotificationChannel(channel);
+                  }
                   Notification n = bildirimOlustur();
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                       startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
@@ -364,28 +484,12 @@ jobs:
                   return START_STICKY;
               }
 
-              private void kanalOlustur() {
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                      NotificationChannel channel = new NotificationChannel(
-                          CHANNEL_ID,
-                          "Sabit Vakit Sayacı",
-                          NotificationManager.IMPORTANCE_LOW
-                      );
-                      channel.setShowBadge(false);
-                      channel.setSound(null, null);
-                      channel.enableVibration(false);
-                      channel.enableLights(false);
-                      NotificationManager nm = getSystemService(NotificationManager.class);
-                      if (nm != null) nm.createNotificationChannel(channel);
-                  }
-              }
-
               private Notification bildirimOlustur() {
                   SharedPreferences prefs = getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE);
                   String rawData = prefs.getString("vakit_widget_data", null);
 
                   String konum = "Vakit Rehberim";
-                  String altSatir = "Vakit bilgileri yükleniyor...";
+                  String imsak = "--:--", gunes = "--:--", ogle = "--:--", ikindi = "--:--", aksam = "--:--", yatsi = "--:--";
                   long hedefMillis = System.currentTimeMillis() + 3600000L;
                   String hedefIsim = "Vakit";
 
@@ -393,14 +497,12 @@ jobs:
                       if (rawData != null) {
                           JSONObject obj = new JSONObject(rawData);
                           konum = obj.optString("konum", "Vakit Rehberim");
-                          String imsak = obj.optString("imsak", "--:--");
-                          String gunes = obj.optString("gunes", "--:--");
-                          String ogle = obj.optString("ogle", "--:--");
-                          String ikindi = obj.optString("ikindi", "--:--");
-                          String aksam = obj.optString("aksam", "--:--");
-                          String yatsi = obj.optString("yatsi", "--:--");
-
-                          altSatir = "İmsak " + imsak + " | Öğle " + ogle + " | İkindi " + ikindi + " | Akşam " + aksam + " | Yatsı " + yatsi;
+                          imsak = obj.optString("imsak", "--:--");
+                          gunes = obj.optString("gunes", "--:--");
+                          ogle = obj.optString("ogle", "--:--");
+                          ikindi = obj.optString("ikindi", "--:--");
+                          aksam = obj.optString("aksam", "--:--");
+                          yatsi = obj.optString("yatsi", "--:--");
 
                           String[] isimler = {"İmsak", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı"};
                           String[] saatler = {imsak, gunes, ogle, ikindi, aksam, yatsi};
@@ -409,7 +511,7 @@ jobs:
 
                           for (int i = 0; i < saatler.length; i++) {
                               long m = VakitWidgetProvider.saatToMillisBugun(saatler[i]);
-                              if (m > simdi + 1000L) {
+                              if (m > simdi) {
                                   hedefMillis = m;
                                   hedefIsim = isimler[i];
                                   break;
@@ -425,33 +527,37 @@ jobs:
                       }
                   } catch (Exception ignored) {}
 
+                  long fark = Math.max(0, hedefMillis - System.currentTimeMillis());
+                  String kalanStr = VakitWidgetProvider.kalanSureFormatla(fark);
+
                   if (hedefMillis > System.currentTimeMillis()) {
-                      VakitWidgetProvider.sonrakiVakitAlarmiKur(this, hedefMillis);
+                      VakitWidgetProvider.sonrakiDakikaVeVakitAlarmiKur(this, hedefMillis, hedefIsim);
                   }
+
+                  // Özel satır düzenli RemoteViews (Asla iç içe girmez ve Android 6'da eksiye düşmez)
+                  RemoteViews customView = new RemoteViews(getPackageName(), R.layout.sabit_bildirim);
+                  customView.setTextViewText(R.id.notif_konum_hedef, konum + " • " + hedefIsim);
+                  customView.setTextViewText(R.id.notif_kalan_metin, kalanStr + " kaldı");
+                  customView.setTextViewText(R.id.n_imsak, "İmsak\n" + imsak);
+                  customView.setTextViewText(R.id.n_gunes, "Güneş\n" + gunes);
+                  customView.setTextViewText(R.id.n_ogle, "Öğle\n" + ogle);
+                  customView.setTextViewText(R.id.n_ikindi, "İkindi\n" + ikindi);
+                  customView.setTextViewText(R.id.n_aksam, "Akşam\n" + aksam);
+                  customView.setTextViewText(R.id.n_yatsi, "Yatsı\n" + yatsi);
 
                   Intent intent = new Intent(this, MainActivity.class);
                   PendingIntent pi = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE);
 
                   NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
                       .setSmallIcon(R.mipmap.ic_launcher)
-                      .setContentTitle(konum + " • " + hedefIsim + " vaktine kalan:")
-                      .setContentText(altSatir)
-                      .setStyle(new NotificationCompat.BigTextStyle().bigText(altSatir))
+                      .setCustomContentView(customView)
+                      .setCustomBigContentView(customView)
                       .setOngoing(true)
                       .setOnlyAlertOnce(true)
                       .setSilent(true)
-                      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                      .setShowWhen(false)
                       .setContentIntent(pi)
                       .setPriority(NotificationCompat.PRIORITY_LOW);
-
-                  if (hedefMillis > System.currentTimeMillis()) {
-                      builder.setWhen(hedefMillis);
-                      builder.setShowWhen(true);
-                      builder.setUsesChronometer(true);
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                          builder.setChronometerCountDown(true);
-                      }
-                  }
 
                   return builder.build();
               }
@@ -461,22 +567,14 @@ jobs:
                   String rawData = prefs.getString("vakit_widget_data", null);
                   boolean sabitAktif = true;
                   try {
-                      if (rawData != null) {
-                          sabitAktif = new JSONObject(rawData).optBoolean("sabitAktif", true);
-                      }
+                      if (rawData != null) sabitAktif = new JSONObject(rawData).optBoolean("sabitAktif", true);
                   } catch (Exception ignored) {}
 
                   NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
                   if (nm != null) {
                       if (sabitAktif) {
-                          Notification n = bildirimOlustur();
-                          String yeniAnahtar = String.valueOf(n.when) + "_" + (rawData != null ? rawData.hashCode() : 0);
-                          if (!yeniAnahtar.equals(sonGonderilenAnahtar)) {
-                              sonGonderilenAnahtar = yeniAnahtar;
-                              nm.notify(NOTIF_ID, n);
-                          }
+                          nm.notify(NOTIF_ID, bildirimOlustur());
                       } else {
-                          sonGonderilenAnahtar = "";
                           stopForeground(true);
                           nm.cancel(NOTIF_ID);
                       }
@@ -490,9 +588,7 @@ jobs:
               }
 
               @Override
-              public IBinder onBind(Intent intent) {
-                  return null;
-              }
+              public IBinder onBind(Intent intent) { return null; }
           }
           EOF
 
@@ -535,6 +631,8 @@ jobs:
 
           sed -i '/<\/application>/i \
           <service android:name=".VakitForegroundService" android:enabled="true" android:exported="false" android:foregroundServiceType="dataSync" />\
+          <receiver android:name=".VakitSoruReceiver" android:enabled="true" android:exported="false" />\
+          <receiver android:name=".KazaActionReceiver" android:enabled="true" android:exported="false" />\
           <receiver android:name=".VakitWidgetProvider" android:exported="true">\
               <intent-filter>\
                   <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\
@@ -546,7 +644,6 @@ jobs:
         run: |
           npx cap sync android
           ICON_SRC=$(find . -maxdepth 3 -iname "*512*.png" | head -n 1)
-          echo "Bulunan ikon dosyası: $ICON_SRC"
           if [ -n "$ICON_SRC" ]; then
             rm -rf android/app/src/main/res/mipmap-anydpi-v26
             for dir in android/app/src/main/res/mipmap-*; do
@@ -557,14 +654,22 @@ jobs:
             done
           fi
 
-      - name: Debug APK Derle
+      - name: İmzalı Release APK Oluştur (Keystore)
         run: |
+          keytool -genkey -v -keystore vakit-release.jks -alias vakitkey \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass vakit123456 -keypass vakit123456 \
+            -dname "CN=Vakit Rehberim, OU=NovaLang, O=NovaLang, L=Sorgun, ST=Yozgat, C=TR"
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease \
+            -Pandroid.injected.signing.store.file=../vakit-release.jks \
+            -Pandroid.injected.signing.store.password=vakit123456 \
+            -Pandroid.injected.signing.key.alias=vakitkey \
+            -Pandroid.injected.signing.key.password=vakit123456
 
-      - name: APK Dosyasını İndirmeye Sun
+      - name: İmzalı APK Dosyasını İndirmeye Sun
         uses: actions/upload-artifact@v4
         with:
-          name: Vakit-Rehberim-v1.2.0
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Vakit-Rehberim-v1.3.1-Imzali
+          path: android/app/build/outputs/apk/release/app-release.apk
