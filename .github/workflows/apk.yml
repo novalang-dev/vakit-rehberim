@@ -47,10 +47,10 @@ jobs:
           <uses-permission android:name="android.permission.WAKE_LOCK" />\
           <uses-permission android:name="android.permission.VIBRATE" />\
           <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\
-          <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />\
+          <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />\
           <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />' $MANIFEST
 
-      - name: Widget ve Sessiz Sabit Bildirim Servisini Ekle
+      - name: Widget ve Görünür Sessiz Sabit Bildirim Servisini Ekle
         run: |
           mkdir -p android/app/src/main/res/drawable android/app/src/main/res/layout android/app/src/main/res/xml android/app/src/main/java/com/novalang/vakitrehberim
 
@@ -323,7 +323,7 @@ jobs:
           }
           EOF
 
-          # 2) TAMAMEN SESSİZ SABİT BİLDİRİM SERVİSİ (DK BAŞI BİLDİRİM ATMAZ, SADECE VAKİT DEĞİŞİNCE GÜNCELLENİR)
+          # 2) GÖRÜNÜR VE SESSİZ SABİT BİLDİRİM SERVİSİ (HYPEROS / ANDROID 15 UYUMLU)
           cat << 'EOF' > android/app/src/main/java/com/novalang/vakitrehberim/VakitForegroundService.java
           package com.novalang.vakitrehberim;
 
@@ -337,13 +337,14 @@ jobs:
           import android.content.Context;
           import android.content.Intent;
           import android.content.SharedPreferences;
+          import android.content.pm.ServiceInfo;
           import android.os.Build;
           import android.os.IBinder;
           import androidx.core.app.NotificationCompat;
           import org.json.JSONObject;
 
           public class VakitForegroundService extends Service {
-              private static final String CHANNEL_ID = "vakit_sessiz_sabit_v2";
+              private static final String CHANNEL_ID = "vakit_sabit_gosterge_v3";
               private static final int NOTIF_ID = 6161;
               private String sonGonderilenAnahtar = "";
 
@@ -351,7 +352,12 @@ jobs:
               public void onCreate() {
                   super.onCreate();
                   kanalOlustur();
-                  startForeground(NOTIF_ID, bildirimOlustur());
+                  Notification n = bildirimOlustur();
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                      startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+                  } else {
+                      startForeground(NOTIF_ID, n);
+                  }
               }
 
               @Override
@@ -364,8 +370,8 @@ jobs:
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                       NotificationChannel channel = new NotificationChannel(
                           CHANNEL_ID,
-                          "Sabit Vakit Göstergesi",
-                          NotificationManager.IMPORTANCE_MIN
+                          "Sabit Vakit Sayacı",
+                          NotificationManager.IMPORTANCE_LOW
                       );
                       channel.setShowBadge(false);
                       channel.setSound(null, null);
@@ -381,7 +387,7 @@ jobs:
                   String rawData = prefs.getString("vakit_widget_data", null);
 
                   String konum = "Vakit Rehberim";
-                  String altSatir = "Vakit verileri hazırlanıyor...";
+                  String altSatir = "Vakit bilgileri yükleniyor...";
                   long hedefMillis = System.currentTimeMillis() + 3600000L;
                   String hedefIsim = "Vakit";
 
@@ -436,8 +442,9 @@ jobs:
                       .setOngoing(true)
                       .setOnlyAlertOnce(true)
                       .setSilent(true)
+                      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                       .setContentIntent(pi)
-                      .setPriority(NotificationCompat.PRIORITY_MIN);
+                      .setPriority(NotificationCompat.PRIORITY_LOW);
 
                   if (hedefMillis > System.currentTimeMillis()) {
                       builder.setWhen(hedefMillis);
@@ -491,13 +498,30 @@ jobs:
           }
           EOF
 
+          # MainActivity'ye hem açılışta hem arayüz geri döndüğünde servisi tetikleyen metod ekle
           MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
           if [ -n "$MAIN_ACT" ]; then
-            sed -i 's/super.onCreate(savedInstanceState);/super.onCreate(savedInstanceState);\n        try { if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) { startForegroundService(new android.content.Intent(this, VakitForegroundService.class)); } else { startService(new android.content.Intent(this, VakitForegroundService.class)); } } catch (Exception ignored) {}/' "$MAIN_ACT"
+            sed -i 's/super.onCreate(savedInstanceState);/super.onCreate(savedInstanceState);\n        servisiBaslat();/' "$MAIN_ACT"
+            sed -i '/public class MainActivity/a \
+              public void servisiBaslat() {\
+                  try {\
+                      android.content.Intent i = new android.content.Intent(this, VakitForegroundService.class);\
+                      if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {\
+                          startForegroundService(i);\
+                      } else {\
+                          startService(i);\
+                      }\
+                  } catch (Exception ignored) {}\
+              }\
+              @Override\
+              public void onResume() {\
+                  super.onResume();\
+                  servisiBaslat();\
+              }' "$MAIN_ACT"
           fi
 
           sed -i '/<\/application>/i \
-          <service android:name=".VakitForegroundService" android:enabled="true" android:exported="false" android:foregroundServiceType="specialUse" />\
+          <service android:name=".VakitForegroundService" android:enabled="true" android:exported="false" android:foregroundServiceType="dataSync" />\
           <receiver android:name=".VakitWidgetProvider" android:exported="true">\
               <intent-filter>\
                   <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\
@@ -508,7 +532,6 @@ jobs:
       - name: Capacitor Logosunu Temizle ve Kendi Logonu Bas
         run: |
           npx cap sync android
-          # Depodaki icon-512.png dosyasını büyük/küçük harf fark etmeksizin bul
           ICON_SRC=$(find . -maxdepth 3 -iname "*512*.png" | head -n 1)
           echo "Bulunan ikon dosyası: $ICON_SRC"
           if [ -n "$ICON_SRC" ]; then
