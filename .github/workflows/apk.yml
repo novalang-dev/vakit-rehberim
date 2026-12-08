@@ -48,20 +48,20 @@ jobs:
           <uses-permission android:name="android.permission.VIBRATE" />\
           <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />' $MANIFEST
 
-      - name: Modern Canlı Saat ve Geri Sayımlı Widget Ekle
+      - name: Hepsi Bir Arada Saat + Tarih + Geri Sayım + Vakit Widget Ekle
         run: |
           mkdir -p android/app/src/main/res/drawable android/app/src/main/res/layout android/app/src/main/res/xml android/app/src/main/java/com/novalang/vakitrehberim
 
-          # Widget Arka Planı (Yuvarlatılmış Koyu Lacivert & Altın Çerçeve)
+          # Widget Ana Arka Planı
           cat << 'EOF' > android/app/src/main/res/drawable/widget_bg.xml
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android">
               <gradient
                   android:startColor="#F20F172A"
-                  android:endColor="#F51E293B"
+                  android:endColor="#F71E293B"
                   android:angle="270" />
-              <corners android:radius="18dp" />
-              <stroke android:width="1.5dp" android:color="#66F5B041" />
+              <corners android:radius="20dp" />
+              <stroke android:width="1.5dp" android:color="#80F5B041" />
           </shape>
           EOF
 
@@ -69,12 +69,21 @@ jobs:
           cat << 'EOF' > android/app/src/main/res/drawable/widget_item_bg.xml
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <solid android:color="#26FFFFFF" />
+              <solid android:color="#22FFFFFF" />
               <corners android:radius="10dp" />
           </shape>
           EOF
 
-          # Şık Widget Tasarımı (Canlı Saat SS:DD:SN + Geri Sayım + 6 Vakit)
+          # Geri Sayım Şerit Arka Planı
+          cat << 'EOF' > android/app/src/main/res/drawable/widget_banner_bg.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="#26F5B041" />
+              <corners android:radius="12dp" />
+          </shape>
+          EOF
+
+          # Tam Kapsamlı Widget Arayüzü
           cat << 'EOF' > android/app/src/main/res/layout/vakit_widget.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -83,57 +92,74 @@ jobs:
               android:layout_height="match_parent"
               android:orientation="vertical"
               android:background="@drawable/widget_bg"
-              android:padding="12dp">
+              android:padding="14dp">
 
-              <!-- Üst Satır: Konum ve Canlı Dijital Saat (SS:DD:SN) -->
+              <!-- Üst Bölüm: Sol Tarafta Büyük Canlı Saat, Sağ Tarafta Miladi + Hicri Tarih ve Konum -->
               <RelativeLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:paddingBottom="6dp">
-
-                  <TextView
-                      android:id="@+id/widget_konum"
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:layout_alignParentStart="true"
-                      android:layout_centerVertical="true"
-                      android:text="🕌 Vakit Rehberim"
-                      android:textColor="#F5B041"
-                      android:textSize="13sp"
-                      android:textStyle="bold" />
+                  android:paddingBottom="8dp">
 
                   <TextClock
                       android:id="@+id/widget_canli_saat"
                       android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
-                      android:layout_alignParentEnd="true"
+                      android:layout_alignParentStart="true"
                       android:layout_centerVertical="true"
                       android:format24Hour="HH:mm:ss"
                       android:format12Hour="HH:mm:ss"
                       android:textColor="#FFFFFF"
-                      android:textSize="14sp"
+                      android:textSize="26sp"
                       android:textStyle="bold"
-                      android:fontFamily="monospace" />
+                      android:fontFamily="sans-serif-medium" />
+
+                  <LinearLayout
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_alignParentEnd="true"
+                      android:layout_centerVertical="true"
+                      android:orientation="vertical"
+                      android:gravity="end">
+
+                      <TextClock
+                          android:id="@+id/widget_miladi_tarih"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:format24Hour="d MMMM yyyy, EEEE"
+                          android:format12Hour="d MMMM yyyy, EEEE"
+                          android:textColor="#F8FAFC"
+                          android:textSize="12sp"
+                          android:textStyle="bold" />
+
+                      <TextView
+                          android:id="@+id/widget_hicri_ve_konum"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="🕌 Vakit Rehberim"
+                          android:textColor="#F5B041"
+                          android:textSize="11sp"
+                          android:paddingTop="2dp" />
+                  </LinearLayout>
               </RelativeLayout>
 
-              <!-- Orta Satır: Sıradaki Vakit ve Canlı Geri Sayım -->
+              <!-- Orta Bölüm: Sıradaki Vakit ve Canlı Geri Sayım Şeridi -->
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
                   android:orientation="horizontal"
                   android:gravity="center"
-                  android:background="#1AF5B041"
-                  android:paddingVertical="5dp"
+                  android:background="@drawable/widget_banner_bg"
+                  android:paddingVertical="6dp"
                   android:paddingHorizontal="10dp"
-                  android:layout_marginBottom="8dp">
+                  android:layout_marginBottom="9dp">
 
                   <TextView
                       android:id="@+id/widget_hedef_label"
                       android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
                       android:text="Sıradaki Vakit: "
-                      android:textColor="#CBD5E1"
-                      android:textSize="11sp" />
+                      android:textColor="#E2E8F0"
+                      android:textSize="12sp" />
 
                   <Chronometer
                       android:id="@+id/widget_geri_sayim"
@@ -141,23 +167,23 @@ jobs:
                       android:layout_height="wrap_content"
                       android:countDown="true"
                       android:textColor="#F5B041"
-                      android:textSize="14sp"
+                      android:textSize="15sp"
                       android:textStyle="bold" />
               </LinearLayout>
 
-              <!-- Alt Satır: 6 Vakit Kutuları -->
+              <!-- Alt Bölüm: 6 Vakit Kutuları -->
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
                   android:orientation="horizontal"
                   android:weightSum="6">
 
-                  <TextView android:id="@+id/w_imsak" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="5dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:text="İmsak\n--:--"/>
-                  <TextView android:id="@+id/w_gunes" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="5dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:text="Güneş\n--:--"/>
-                  <TextView android:id="@+id/w_ogle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="5dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:text="Öğle\n--:--"/>
-                  <TextView android:id="@+id/w_ikindi" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="5dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:text="İkindi\n--:--"/>
-                  <TextView android:id="@+id/w_aksam" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="5dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:text="Akşam\n--:--"/>
-                  <TextView android:id="@+id/w_yatsi" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="5dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:text="Yatsı\n--:--"/>
+                  <TextView android:id="@+id/w_imsak" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="6dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:text="İmsak\n--:--"/>
+                  <TextView android:id="@+id/w_gunes" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="6dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:text="Güneş\n--:--"/>
+                  <TextView android:id="@+id/w_ogle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="6dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:text="Öğle\n--:--"/>
+                  <TextView android:id="@+id/w_ikindi" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="6dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:text="İkindi\n--:--"/>
+                  <TextView android:id="@+id/w_aksam" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="6dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:text="Akşam\n--:--"/>
+                  <TextView android:id="@+id/w_yatsi" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:paddingVertical="6dp" android:background="@drawable/widget_item_bg" android:gravity="center" android:textColor="#F8FAFC" android:textSize="10.5sp" android:text="Yatsı\n--:--"/>
               </LinearLayout>
           </LinearLayout>
           EOF
@@ -165,15 +191,15 @@ jobs:
           cat << 'EOF' > android/app/src/main/res/xml/vakit_widget_info.xml
           <?xml version="1.0" encoding="utf-8"?>
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-              android:minWidth="280dp"
-              android:minHeight="110dp"
-              android:updatePeriodMillis="900000"
+              android:minWidth="290dp"
+              android:minHeight="125dp"
+              android:updatePeriodMillis="600000"
               android:initialLayout="@layout/vakit_widget"
               android:resizeMode="horizontal|vertical"
               android:widgetCategory="home_screen" />
           EOF
 
-          # Java Widget Sağlayıcı (Canlı Geri Sayım Hesaplamalı)
+          # Java Widget Sağlayıcı (Tarih + Hicri + Konum + Canlı Geri Sayım)
           cat << 'EOF' > android/app/src/main/java/com/novalang/vakitrehberim/VakitWidgetProvider.java
           package com.novalang.vakitrehberim;
 
@@ -213,7 +239,10 @@ jobs:
                       try {
                           if (rawData != null) {
                               JSONObject obj = new JSONObject(rawData);
-                              views.setTextViewText(R.id.widget_konum, "🕌 " + obj.optString("konum", "Vakit Rehberim"));
+                              String konum = obj.optString("konum", "Vakit Rehberim");
+                              String hicri = obj.optString("hicri", "");
+                              String ustBilgi = hicri.isEmpty() ? ("📍 " + konum) : (hicri + " • " + konum);
+                              views.setTextViewText(R.id.widget_hicri_ve_konum, ustBilgi);
 
                               String imsak = obj.optString("imsak", "--:--");
                               String gunes = obj.optString("gunes", "--:--");
@@ -229,7 +258,6 @@ jobs:
                               views.setTextViewText(R.id.w_aksam, "Akşam\n" + aksam);
                               views.setTextViewText(R.id.w_yatsi, "Yatsı\n" + yatsi);
 
-                              // Sıradaki vakti ve kalan süreyi bul
                               String[] isimler = {"İmsak", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı"};
                               String[] saatler = {imsak, gunes, ogle, ikindi, aksam, yatsi};
                               long simdi = System.currentTimeMillis();
@@ -281,13 +309,9 @@ jobs:
       - name: Capacitor Logosunu Temizle ve Uygulama İkonunu Bas
         run: |
           npx cap sync android
-          # Android 8+ Adaptive Icon XML dosyalarını sil ki Capacitor'un kendi yeşil logosu çıkmasın
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
-          
-          # assets içindeki PNG logoyu tüm çözünürlüklere bas
           ICON_SRC=$(ls www/assets/*.png 2>/dev/null | head -n 1)
           if [ -n "$ICON_SRC" ]; then
-            echo "Kullanılan ikon: $ICON_SRC"
             for dir in android/app/src/main/res/mipmap-*; do
               rm -f "$dir"/*.webp "$dir"/*.png 2>/dev/null || true
               cp "$ICON_SRC" "$dir/ic_launcher.png"

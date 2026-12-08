@@ -173,6 +173,27 @@ async function sabitBildirimGuncelle(vakitler, next, kalanSureStr) {
   }).catch(() => {});
 }
 
+async function widgetVerisiniKaydet(konumAdi, vakitler) {
+  try {
+    const hicri = typeof miladidenHicriye === 'function' ? miladidenHicriye(new Date()) : null;
+    const hicriMetin = hicri ? `${hicri.gun} ${hicri.ay}` : '';
+    const veri = JSON.stringify({
+      konum: konumAdi,
+      hicri: hicriMetin,
+      imsak: vakitler.imsak,
+      gunes: vakitler.gunes,
+      ogle: vakitler.ogle,
+      ikindi: vakitler.ikindi,
+      aksam: vakitler.aksam,
+      yatsi: vakitler.yatsi
+    });
+    localStorage.setItem('vakit_widget_data', veri);
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Preferences) {
+      await window.Capacitor.Plugins.Preferences.set({ key: 'vakit_widget_data', value: veri });
+    }
+  } catch (e) {}
+}
+
 async function widgetVerisiniGuncelle(city, dist, vakitler) {
   if (!window.Capacitor || !Capacitor.Plugins || !Capacitor.Plugins.Preferences) return;
   const { Preferences } = Capacitor.Plugins;
