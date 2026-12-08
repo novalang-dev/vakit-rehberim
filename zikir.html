@@ -174,6 +174,10 @@
       <button class="hedef-chip" data-hedef="100">100</button>
       <button class="hedef-chip" data-hedef="1000">1000</button>
       <button class="hedef-chip" data-hedef="0">Serbest</button>
+      <div id="aktifZikirBilgi" style="text-align: center; margin: 10px auto; padding: 10px 16px; background: rgba(245, 176, 65, 0.15); border: 1px solid rgba(245, 176, 65, 0.4); border-radius: 12px; color: #f5b041; font-weight: 700; font-size: 1.05rem; max-width: 320px;">
+  Serbest Zikir
+</div>
+
     </div>
 
     <!-- Gerçek Zikirmatik Gövdesi -->
@@ -214,20 +218,44 @@
 
   <script src="js/zikirmatik.js"></script>
   <script>
-const urlParams = new URLSearchParams(window.location.search);
-if (urlParams.get('hedef')) {
-  const hedefSayi = parseInt(urlParams.get('hedef'), 10);
-  const esmaIsmi = urlParams.get('isim') || '';
-  localStorage.setItem('zikir_hedef', hedefSayi);
-  const hedefInput = document.getElementById('hedefInput') || document.getElementById('targetInput');
-  if (hedefInput) hedefInput.value = hedefSayi;
-  const baslikEl = document.getElementById('zikirBaslik') || document.querySelector('h2');
-  if (baslikEl && esmaIsmi) baslikEl.textContent = `Ya ${esmaIsmi} (${hedefSayi})`;
-}
+
 
 
 ZikirMatik.init();
 
 </script>
+
+<script>
+  window.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const gelenAd = params.get('ad') || localStorage.getItem('secili_zikir_adi');
+    const gelenHedef = parseInt(params.get('hedef') || localStorage.getItem('secili_zikir_hedef'), 10);
+
+    if (gelenAd && gelenHedef > 0) {
+      // 1. Zikir adını ve hedefini ekrana yaz
+      const bilgiKutusu = document.getElementById('aktifZikirBilgi');
+      if (bilgiKutusu) {
+        bilgiKutusu.innerHTML = `📿 ${gelenAd} <span style="display:block; font-size:0.82rem; color:#e2e8f0; font-weight:400; margin-top:3px;">Hedef: ${gelenHedef} defa</span>`;
+      }
+
+      // 2. Zikirmatik hedef değişkenini ve olası input/display alanlarını güncelle
+      localStorage.setItem('zikir_hedef', gelenHedef);
+      localStorage.setItem('hedef', gelenHedef);
+      if (typeof hedef !== 'undefined') window.hedef = gelenHedef;
+      if (typeof target !== 'undefined') window.target = gelenHedef;
+
+      const hedefEl = document.getElementById('hedefGosterge') || document.getElementById('hedefSayi') || document.getElementById('targetDisplay') || document.getElementById('hedef');
+      if (hedefEl) {
+        if (hedefEl.tagName === 'INPUT') hedefEl.value = gelenHedef;
+        else hedefEl.textContent = gelenHedef;
+      }
+
+      // 3. Tek seferlik aktarımı temizle (sonraki normal girişlerde takılı kalmasın)
+      localStorage.removeItem('secili_zikir_adi');
+      localStorage.removeItem('secili_zikir_hedef');
+    }
+  });
+</script>
+
 </body>
 </html>
