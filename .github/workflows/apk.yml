@@ -654,19 +654,20 @@ jobs:
             done
           fi
 
-      - name: İmzalı Release APK Oluştur (Keystore)
+       - name: İmzalı Release APK Oluştur (Keystore)
         run: |
-          keytool -genkey -v -keystore vakit-release.jks -alias vakitkey \
+          keytool -genkey -v -keystore "$GITHUB_WORKSPACE/vakit-release.jks" -alias vakitkey \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -storepass vakit123456 -keypass vakit123456 \
             -dname "CN=Vakit Rehberim, OU=NovaLang, O=NovaLang, L=Sorgun, ST=Yozgat, C=TR"
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease \
-            -Pandroid.injected.signing.store.file=../vakit-release.jks \
+            -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/vakit-release.jks" \
             -Pandroid.injected.signing.store.password=vakit123456 \
             -Pandroid.injected.signing.key.alias=vakitkey \
             -Pandroid.injected.signing.key.password=vakit123456
+
 
       - name: İmzalı APK Dosyasını İndirmeye Sun
         uses: actions/upload-artifact@v4
