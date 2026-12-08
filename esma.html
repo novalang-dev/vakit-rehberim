@@ -118,6 +118,13 @@
       window.location.href = `zikir.html?isim=${encodeURIComponent(ad)}&hedef=${ebced}`;
     }
 
+function zikreAktar(isim, sayi) {
+  localStorage.setItem('secili_zikir_adi', isim);
+  localStorage.setItem('secili_zikir_hedef', sayi);
+  window.location.href = `zikir.html?ad=${encodeURIComponent(isim)}&hedef=${encodeURIComponent(sayi)}`;
+}
+
+
     function listeyiCiz(filtre = '') {
       const container = document.getElementById('esmaList');
       const aranan = filtre.toLocaleLowerCase('tr');
