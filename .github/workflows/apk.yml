@@ -4,9 +4,10 @@ on:
   workflow_dispatch:
   push:
     branches: [ main, master ]
-
-permissions:
-  contents: write
+    paths-ignore:
+      - 'gizlilik.html'
+      - 'README.md'
+      - '*.md'
 
 jobs:
   build-apk:
