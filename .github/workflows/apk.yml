@@ -9,6 +9,9 @@ on:
       - 'README.md'
       - '*.md'
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
