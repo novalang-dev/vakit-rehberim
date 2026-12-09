@@ -5,6 +5,9 @@ on:
   push:
     branches: [ main, master ]
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -34,9 +37,11 @@ jobs:
           npm install
           npx cap add android
 
-      - name: Android 6.0 (API 23) ve Bildirim İzinlerini Ayarla
+      - name: Android 6.0 (API 23), Sürüm ve Bildirim İzinlerini Ayarla
         run: |
           sed -i 's/minSdkVersion = .*/minSdkVersion = 23/' android/variables.gradle
+          sed -i 's/versionCode .*/versionCode 15/' android/app/build.gradle
+          sed -i 's/versionName .*/versionName "1.3.1"/' android/app/build.gradle
           
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           sed -i '/<application/i \
@@ -647,22 +652,32 @@ jobs:
             done
           fi
 
-      - name: İmzalı Release APK Oluştur (Keystore)
+      - name: Sabit Keystore ile İmzalı Release APK Oluştur
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          keytool -genkey -v -keystore "$GITHUB_WORKSPACE/vakit-release.jks" -alias vakitkey \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass vakit123456 -keypass vakit123456 \
-            -dname "CN=Vakit Rehberim, OU=NovaLang, O=NovaLang, L=Sorgun, ST=Yozgat, C=TR"
+          echo "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$GITHUB_WORKSPACE/vakit-release.jks"
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease \
             -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/vakit-release.jks" \
-            -Pandroid.injected.signing.store.password=vakit123456 \
-            -Pandroid.injected.signing.key.alias=vakitkey \
-            -Pandroid.injected.signing.key.password=vakit123456
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Vakit-Rehberim-v1.3.1.apk"
 
       - name: İmzalı APK Dosyasını İndirmeye Sun
         uses: actions/upload-artifact@v4
         with:
           name: Vakit-Rehberim-v1.3.1-Imzali
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: Vakit-Rehberim-v1.3.1.apk
+
+      - name: GitHub Releases Sayfasına Saf APK Olarak Yayınla
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.3.1
+          name: Vakit Rehberim v1.3.1
+          files: Vakit-Rehberim-v1.3.1.apk
