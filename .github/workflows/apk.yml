@@ -1003,8 +1003,24 @@ jobs:
         run: |
           echo "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$GITHUB_WORKSPACE/vakit-release.jks"
           cd android
+          cat << 'EOF' > init.gradle
+          allprojects {
+            buildscript {
+              repositories {
+                maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
+                google()
+                mavenCentral()
+              }
+            }
+            repositories {
+              maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
+              google()
+              mavenCentral()
+            }
+          }
+          EOF
           chmod +x gradlew
-          ./gradlew assembleRelease \
+          ./gradlew assembleRelease --init-script init.gradle --max-workers=2
             -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/vakit-release.jks" \
             -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
