@@ -121,6 +121,69 @@
       color: #4ade80;
     }
 
+    .mode-switch-bar {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin: 0.6rem auto;
+      max-width: 340px;
+      background: rgba(15, 23, 42, 0.75);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 0.45rem 0.6rem;
+      border: none;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      color: #94a3b8;
+      transition: all 0.2s;
+    }
+    .mode-btn.active {
+      background: var(--primary-gold);
+      color: #0f172a;
+    }
+    .celestial-pointer-container {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      pointer-events: none;
+    }
+    .celestial-arrow {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: #38bdf8;
+    }
+    .celestial-arrow.sun { color: #fbbf24; }
+    .celestial-arrow.moon { color: #e2e8f0; }
+    .celestial-line {
+      width: 2px;
+      height: 76px;
+      border-left: 2px dashed currentColor;
+      margin-top: 2px;
+      opacity: 0.85;
+    }
+    .celestial-info-box {
+      margin-top: 0.65rem;
+      padding: 0.65rem;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      line-height: 1.45;
+      display: none;
+    }
+
     /* --- 8 ÇİZME (KALİBRASYON) ANİMASYON KATMANI --- */
     .cal-overlay {
       position: fixed;
@@ -210,6 +273,11 @@
       <i class="fa-solid fa-location-dot" style="color: var(--primary-gold);"></i> Konum yükleniyor...
     </div>
 
+    <div class="mode-switch-bar">
+      <button id="btnModPusula" class="mode-btn active" onclick="kibleModuDegistir('pusula')"><i class="fa-solid fa-compass"></i> Pusula Sensörü</button>
+      <button id="btnModGok" class="mode-btn" onclick="kibleModuDegistir('gok')"><i class="fa-solid fa-sun"></i> Güneş / Ay Hizası</button>
+    </div>
+
     <div class="compass-wrapper">
       <div class="phone-top-marker"></div>
       <div class="compass-ring" id="compassRing">
@@ -217,6 +285,13 @@
         <span class="dir-label dir-e">D</span>
         <span class="dir-label dir-s">G</span>
         <span class="dir-label dir-w">B</span>
+
+        <div class="celestial-pointer-container" id="celestialPointer">
+          <div class="celestial-arrow sun" id="celestialArrow">
+            <i class="fa-solid fa-sun" id="celestialIcon"></i>
+            <div class="celestial-line"></div>
+          </div>
+        </div>
 
         <div class="qibla-pointer-container" id="qiblaPointer">
           <div class="qibla-arrow">
@@ -232,8 +307,8 @@
       <div style="font-size: 0.8rem; color: #94a3b8;">Kıble Açısı (Kuzeyden Saat Yönünde)</div>
       <div class="qibla-degree-big" id="kibleAciText">--°</div>
       <div id="pusulaDurum" class="qibla-badge">Pusula sensörü bekleniyor...</div>
+      <div id="gokCismiTarif" class="celestial-info-box"></div>
     </div>
-
     <p style="margin-top: 0.6rem; font-size: 0.8rem; color: #94a3b8; padding: 0 1rem;">
       Yön sapması olursa sağ üstteki <strong>∞</strong> butonuna basıp telefonu 8 şeklinde sallayın.
     </p>
@@ -252,6 +327,9 @@
     const KABE_LON = 39.826206;
 
     let hedefKibleAcisi = 152;
+    let aktifLat = 39.8101;
+    let aktifLon = 35.1869;
+    let aktifMod = 'pusula';
     let titrediMi = false;
     let calTimer = null;
 
@@ -279,20 +357,138 @@
       return (psi + 360.0) % 360.0;
     }
 
+    // Jean Meeus tabanlı Güneş ve Ay Azimut (Pusula Açısı) ve Yükseklik Hesaplayıcı
+    function gokCismiKonumuHesapla(date, lat, lon) {
+      const rad = Math.PI / 180;
+      const deg = 180 / Math.PI;
+      const jd = date.getTime() / 86400000 + 2440587.5;
+      const d = jd - 2451545.0;
+
+      // 1. Güneş Konumu
+      const g = (357.529 + 0.98560028 * d) % 360;
+      const q = (280.459 + 0.98564736 * d) % 360;
+      const L = (q + 1.915 * Math.sin(g * rad) + 0.020 * Math.sin(2 * g * rad)) % 360;
+      const e = 23.439 - 0.00000036 * d;
+      const raSun = Math.atan2(Math.cos(e * rad) * Math.sin(L * rad), Math.cos(L * rad)) * deg;
+      const decSun = Math.asin(Math.sin(e * rad) * Math.sin(L * rad)) * deg;
+
+      const gmst = (280.46061837 + 360.98564736629 * d) % 360;
+      const lst = (gmst + lon + 360) % 360;
+
+      function altAz(ra, dec) {
+        const ha = ((lst - ra + 540) % 360) - 180;
+        const sinAlt = Math.sin(lat * rad) * Math.sin(dec * rad) + Math.cos(lat * rad) * Math.cos(dec * rad) * Math.cos(ha * rad);
+        const alt = Math.asin(sinAlt) * deg;
+        const yAz = -Math.sin(ha * rad);
+        const xAz = Math.tan(dec * rad) * Math.cos(lat * rad) - Math.sin(lat * rad) * Math.cos(ha * rad);
+        const az = (Math.atan2(yAz, xAz) * deg + 360) % 360;
+        return { alt, az };
+      }
+
+      const gunes = altAz(raSun, decSun);
+
+      // 2. Ay Konumu (Düşük Hatalı Ecliptic Yaklaşımı)
+      const Lm = (218.316 + 13.176396 * d) % 360;
+      const Mm = (134.963 + 13.064993 * d) % 360;
+      const F = (93.272 + 13.229350 * d) % 360;
+      const lonMoon = Lm + 6.289 * Math.sin(Mm * rad);
+      const latMoon = 5.128 * Math.sin(F * rad);
+      const raMoon = Math.atan2(
+        Math.sin(lonMoon * rad) * Math.cos(e * rad) - Math.tan(latMoon * rad) * Math.sin(e * rad),
+        Math.cos(lonMoon * rad)
+      ) * deg;
+      const decMoon = Math.asin(
+        Math.sin(latMoon * rad) * Math.cos(e * rad) + Math.cos(latMoon * rad) * Math.sin(e * rad) * Math.sin(lonMoon * rad)
+      ) * deg;
+
+      const ay = altAz(raMoon, decMoon);
+      return { gunes, ay };
+    }
+
+    function yonAdiBul(derece) {
+      const yonler = ['Kuzey', 'Kuzeydoğu', 'Doğu', 'Güneydoğu', 'Güney', 'Güneybatı', 'Batı', 'Kuzeybatı'];
+      return yonler[Math.round(derece / 45) % 8];
+    }
+
+    function gokCismiGuncelle() {
+      const simdi = new Date();
+      const { gunes, ay } = gokCismiKonumuHesapla(simdi, aktifLat, aktifLon);
+
+      // Güneş ufuk çizgisinin üzerindeyse Güneş'i, gece ise Ay'ı seç
+      const gunesGorunur = gunes.alt > -2;
+      const seciliCisim = gunesGorunur ? gunes : ay;
+      const cisimAdi = gunesGorunur ? 'Güneş' : 'Ay';
+
+      const cArrow = document.getElementById('celestialArrow');
+      const cIcon = document.getElementById('celestialIcon');
+      const cPointer = document.getElementById('celestialPointer');
+      const tarifBox = document.getElementById('gokCismiTarif');
+
+      if (cArrow && cIcon && cPointer) {
+        cArrow.className = 'celestial-arrow ' + (gunesGorunur ? 'sun' : 'moon');
+        cIcon.className = gunesGorunur ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        cPointer.style.transform = `rotate(${seciliCisim.az}deg)`;
+      }
+
+      if (tarifBox) {
+        let fark = (hedefKibleAcisi - seciliCisim.az + 360) % 360;
+        let yonTarifi = '';
+        if (fark <= 5 || fark >= 355) {
+          yonTarifi = `<strong>${cisimAdi} tam Kıble yönünde!</strong> Yüzünüzü ${cisimAdi}'e dönmeniz yeterlidir.`;
+        } else if (fark <= 180) {
+          yonTarifi = `Telefonun üst ucunu gökyüzündeki <strong>${cisimAdi}'e</strong> (${Math.round(seciliCisim.az)}° ${yonAdiBul(seciliCisim.az)}) doğrultun; Kâbe <strong>${Math.round(fark)}° sağınızda</strong> kalacaktır.`;
+        } else {
+          yonTarifi = `Telefonun üst ucunu gökyüzündeki <strong>${cisimAdi}'e</strong> (${Math.round(seciliCisim.az)}° ${yonAdiBul(seciliCisim.az)}) doğrultun; Kâbe <strong>${Math.round(360 - fark)}° solunuzda</strong> kalacaktır.`;
+        }
+
+        if (!gunesGorunur && ay.alt <= 0) {
+          tarifBox.innerHTML = `<i class="fa-solid fa-cloud-moon"></i> Şu an hem Güneş hem Ay ufuk çizgisinin altında. Gökyüzü referansı için Ay'ın doğmasını bekleyebilir veya pusula kadranındaki <strong>${Math.round(hedefKibleAcisi)}° (${yonAdiBul(hedefKibleAcisi)})</strong> açısını kullanabilirsiniz.`;
+        } else {
+          tarifBox.innerHTML = `<i class="fa-solid ${gunesGorunur ? 'fa-sun' : 'fa-moon'}" style="color:#fbbf24;"></i> ${yonTarifi}`;
+        }
+      }
+    }
+
+    function kibleModuDegistir(mod) {
+      aktifMod = mod;
+      const btnPusula = document.getElementById('btnModPusula');
+      const btnGok = document.getElementById('btnModGok');
+      const ring = document.getElementById('compassRing');
+      const tarifBox = document.getElementById('gokCismiTarif');
+      const durumEl = document.getElementById('pusulaDurum');
+
+      if (mod === 'gok') {
+        btnPusula.classList.remove('active');
+        btnGok.classList.add('active');
+        ring.style.transform = 'rotate(0deg)';
+        ring.classList.remove('aligned');
+        durumEl.className = 'qibla-badge success';
+        durumEl.innerText = 'Sensörsüz Güneş / Ay Hizalama Modu Aktif';
+        tarifBox.style.display = 'block';
+        gokCismiGuncelle();
+      } else {
+        btnGok.classList.remove('active');
+        btnPusula.classList.add('active');
+        tarifBox.style.display = 'none';
+        durumEl.className = 'qibla-badge';
+        durumEl.innerText = 'Pusula sensörü bekleniyor...';
+      }
+    }
+
     function arayuzuGuncelle(aci, konumAdi) {
       hedefKibleAcisi = aci;
       const yuvarlakAci = Math.round(aci);
       document.getElementById('kibleAciText').innerText = `${yuvarlakAci}°`;
       document.getElementById('konumBilgi').innerHTML = `<i class="fa-solid fa-location-dot" style="color: var(--primary-gold);"></i> ${konumAdi}`;
       document.getElementById('qiblaPointer').style.transform = `rotate(${aci}deg)`;
+      gokCismiGuncelle();
     }
 
     function kayitliKonumuYukle() {
       try {
-        let kayitliSehir = localStorage.getItem('seciliSehir') || localStorage.getItem('sehir') || localStorage.getItem('il') || '';
-        let kayitliIlce = localStorage.getItem('seciliIlce') || localStorage.getItem('ilce') || '';
+        let kayitliSehir = localStorage.getItem('sehir') || localStorage.getItem('seciliSehir') || localStorage.getItem('il') || '';
+        let kayitliIlce = localStorage.getItem('ilce') || localStorage.getItem('seciliIlce') || '';
 
-        // Eğer ana sayfa konumu vakit_widget_data içine yazıyorsa oradan da yakala
         if (!kayitliSehir) {
           const widgetRaw = localStorage.getItem('vakit_widget_data');
           if (widgetRaw) {
@@ -300,8 +496,8 @@
             if (wObj.konum) {
               const parcalar = wObj.konum.split(/[\/,-]/).map(s => s.trim()).filter(Boolean);
               if (parcalar.length >= 2) {
-                kayitliSehir = parcalar[0];
-                kayitliIlce = parcalar[1];
+                kayitliIlce = parcalar[0];
+                kayitliSehir = parcalar[1];
               } else if (parcalar.length === 1) {
                 kayitliSehir = parcalar[0];
               }
@@ -309,40 +505,51 @@
           }
         }
 
-        // Hiç seçim yapılmamışsa genel varsayılan olarak İstanbul kullan
         if (!kayitliSehir) {
-          kayitliSehir = 'İstanbul';
-          kayitliIlce = '';
+          kayitliSehir = 'Yozgat';
+          kayitliIlce = 'Sorgun';
         }
 
-        let lat = 41.0082, lon = 28.9784; // İstanbul varsayılan koordinatı
+        let lat = 39.8101, lon = 35.1869;
+        const dbKaynak = typeof IL_ILCE_DB !== 'undefined' ? IL_ILCE_DB : (typeof ILLER_DATA !== 'undefined' ? ILLER_DATA : null);
 
-        if (typeof ILLER_DATA !== 'undefined') {
-          // Büyük/küçük harf duyarsız şehir eşleştirmesi
-          const eslesenIl = Object.keys(ILLER_DATA).find(
+        if (dbKaynak) {
+          const eslesenIl = Object.keys(dbKaynak).find(
             k => k.toLocaleLowerCase('tr-TR') === kayitliSehir.toLocaleLowerCase('tr-TR')
           );
           if (eslesenIl) {
             kayitliSehir = eslesenIl;
-            lat = ILLER_DATA[eslesenIl].lat;
-            lon = ILLER_DATA[eslesenIl].lon;
-
-            // Eğer ILLER_DATA içinde ilçe koordinatları da varsa ilçeyi kullan
-            if (kayitliIlce && ILLER_DATA[eslesenIl].ilceler) {
-              const ilceObj = ILLER_DATA[eslesenIl].ilceler[kayitliIlce];
-              if (ilceObj && ilceObj.lat && ilceObj.lon) {
-                lat = ilceObj.lat;
-                lon = ilceObj.lon;
+            const ilVeri = dbKaynak[eslesenIl];
+            if (ilVeri.lat && ilVeri.lon) {
+              lat = ilVeri.lat;
+              lon = ilVeri.lon;
+            }
+            const ilceListesi = ilVeri.ilceler || ilVeri;
+            if (kayitliIlce && ilceListesi) {
+              const eslesenIlce = Object.keys(ilceListesi).find(
+                k => k.toLocaleLowerCase('tr-TR') === kayitliIlce.toLocaleLowerCase('tr-TR')
+              );
+              if (eslesenIlce && ilceListesi[eslesenIlce]) {
+                kayitliIlce = eslesenIlce;
+                if (Array.isArray(ilceListesi[eslesenIlce])) {
+                  lat = ilceListesi[eslesenIlce][0];
+                  lon = ilceListesi[eslesenIlce][1];
+                } else if (ilceListesi[eslesenIlce].lat && ilceListesi[eslesenIlce].lon) {
+                  lat = ilceListesi[eslesenIlce].lat;
+                  lon = ilceListesi[eslesenIlce].lon;
+                }
               }
             }
           }
         }
 
+        aktifLat = lat;
+        aktifLon = lon;
         const aci = kibleAcisiHesapla(lat, lon);
         const etiket = kayitliIlce ? `${kayitliSehir} / ${kayitliIlce}` : kayitliSehir;
         arayuzuGuncelle(aci, etiket);
       } catch (e) {
-        arayuzuGuncelle(152, 'İstanbul');
+        arayuzuGuncelle(157, 'Yozgat / Sorgun');
       }
     }
 
@@ -352,6 +559,7 @@
       let sensorVerisiGeldi = false;
 
       function yonGuncelle(e) {
+        if (aktifMod !== 'pusula') return;
         let heading = null;
         if (typeof e.webkitCompassHeading !== 'undefined') {
           heading = e.webkitCompassHeading;
@@ -389,14 +597,15 @@
       }
 
       setTimeout(() => {
-        if (!sensorVerisiGeldi) {
-          durumEl.innerText = `Sabit Harita Açısı: Kuzeyden ${Math.round(hedefKibleAcisi)}° Güneydoğu`;
+        if (!sensorVerisiGeldi && aktifMod === 'pusula') {
+          kibleModuDegistir('gok');
         }
       }, 2500);
     }
 
     kayitliKonumuYukle();
     pusulaBaslat();
+    setInterval(gokCismiGuncelle, 30000);
     calTimer = setTimeout(kalibrasyonKapat, 4500);
   </script>
 </body>

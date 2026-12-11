@@ -1,4 +1,4 @@
-name: Android Imzali APK Derle (v1.3.1)
+name: Android Imzali APK Derle (v1.3.5)
 
 on:
   workflow_dispatch:
@@ -44,8 +44,8 @@ jobs:
       - name: Android 6.0 (API 23), Sürüm ve Bildirim İzinlerini Ayarla
         run: |
           sed -i 's/minSdkVersion = .*/minSdkVersion = 23/' android/variables.gradle
-          sed -i 's/versionCode .*/versionCode 15/' android/app/build.gradle
-          sed -i 's/versionName .*/versionName "1.3.1"/' android/app/build.gradle
+          sed -i 's/versionCode .*/versionCode 16/' android/app/build.gradle
+          sed -i 's/versionName .*/versionName "1.3.5"/' android/app/build.gradle
           
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           sed -i '/<application/i \
@@ -57,7 +57,8 @@ jobs:
           <uses-permission android:name="android.permission.VIBRATE" />\
           <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\
           <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />\
-          <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />' $MANIFEST
+          <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />\
+          <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />' $MANIFEST
 
       - name: Widget, Özel Satır Düzenli Sabit Bildirim ve Kaza Sistemini Ekle
         run: |
@@ -224,6 +225,221 @@ jobs:
               }
           }
           EOF
+          cat << 'EOF' > android/app/src/main/java/com/novalang/vakitrehberim/DndReceiver.java
+          package com.novalang.vakitrehberim;
+
+          import android.app.NotificationManager;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.media.AudioManager;
+          import android.os.Build;
+          import android.widget.Toast;
+
+          public class DndReceiver extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  String islem = intent.getStringExtra("islem");
+                  String vakitAdi = intent.getStringExtra("vakitAdi");
+
+                  NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+                  AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+                  SharedPreferences prefs = context.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE);
+
+                  if (am == null) return;
+
+                  boolean dndIzniVar = true;
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && nm != null) {
+                      dndIzniVar = nm.isNotificationPolicyAccessGranted();
+                  }
+
+                  if ("sessize_al".equals(islem)) {
+                      int mevcutRinger = am.getRingerMode();
+                      if (mevcutRinger == AudioManager.RINGER_MODE_NORMAL) {
+                          prefs.edit().putInt("dnd_onceki_ringer", mevcutRinger).apply();
+                          try {
+                              if (dndIzniVar) {
+                                  am.setRingerMode(AudioManager.RINGER_MODE_SILENT);
+                                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && nm != null) {
+                                      prefs.edit().putInt("dnd_onceki_filter", nm.getCurrentInterruptionFilter()).apply();
+                                      nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS);
+                                  }
+                              } else {
+                                  am.setRingerMode(AudioManager.RINGER_MODE_VIBRATE);
+                              }
+                              Toast.makeText(context, "🕌 " + vakitAdi + " vakti: Telefon sessize alındı.", Toast.LENGTH_SHORT).show();
+                          } catch (Exception ignored) {}
+                      }
+                  } else if ("eski_haline_don".equals(islem)) {
+                      int eskiRinger = prefs.getInt("dnd_onceki_ringer", -1);
+                      if (eskiRinger != -1) {
+                          try {
+                              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && nm != null && dndIzniVar) {
+                                  int eskiFilter = prefs.getInt("dnd_onceki_filter", NotificationManager.INTERRUPTION_FILTER_ALL);
+                                  nm.setInterruptionFilter(eskiFilter);
+                              }
+                              am.setRingerMode(eskiRinger);
+                              prefs.edit().remove("dnd_onceki_ringer").remove("dnd_onceki_filter").apply();
+                              Toast.makeText(context, "🔔 Namaz süresi doldu: Ses eski haline döndü.", Toast.LENGTH_SHORT).show();
+                          } catch (Exception ignored) {}
+                      }
+                  }
+              }
+          }
+          EOF
+          cat << 'EOF' > android/app/src/main/java/com/novalang/vakitrehberim/SabahAlarmReceiver.java
+          package com.novalang.vakitrehberim;
+
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.media.AudioAttributes;
+          import android.media.Ringtone;
+          import android.media.RingtoneManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Vibrator;
+          import androidx.core.app.NotificationCompat;
+
+          public class SabahAlarmReceiver extends BroadcastReceiver {
+              public static Ringtone aktifZil = null;
+
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  String islem = intent.getStringExtra("islem");
+                  NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+
+                  if ("durdur".equals(islem)) {
+                      try {
+                          if (aktifZil != null && aktifZil.isPlaying()) aktifZil.stop();
+                          aktifZil = null;
+                      } catch (Exception ignored) {}
+                      if (nm != null) nm.cancel(6162);
+                      return;
+                  }
+
+                  String channelId = "sabah_uyku_alarm_kanal";
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm != null) {
+                      NotificationChannel ch = new NotificationChannel(channelId, "Sabah Namazı Uyandırma Alarmı", NotificationManager.IMPORTANCE_HIGH);
+                      ch.enableVibration(true);
+                      nm.createNotificationChannel(ch);
+                  }
+
+                  try {
+                      Uri alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+                      if (alarmUri == null) alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+                      if (aktifZil != null && aktifZil.isPlaying()) aktifZil.stop();
+                      aktifZil = RingtoneManager.getRingtone(context, alarmUri);
+                      if (aktifZil != null) {
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                              aktifZil.setAudioAttributes(new AudioAttributes.Builder()
+                                      .setUsage(AudioAttributes.USAGE_ALARM)
+                                      .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                      .build());
+                          }
+                          aktifZil.play();
+                      }
+                      Vibrator vib = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+                      if (vib != null) vib.vibrate(1500);
+                  } catch (Exception ignored) {}
+
+                  Intent durdurIntent = new Intent(context, SabahAlarmReceiver.class);
+                  durdurIntent.putExtra("islem", "durdur");
+                  PendingIntent durdurPi = PendingIntent.getBroadcast(context, 6163, durdurIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+                  Intent openApp = new Intent(context, MainActivity.class);
+                  PendingIntent openPi = PendingIntent.getActivity(context, 6164, openApp, PendingIntent.FLAG_IMMUTABLE);
+
+                  NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
+                          .setSmallIcon(R.mipmap.ic_launcher)
+                          .setContentTitle("⏰ Sabah Namazı Uyku Koruyucusu")
+                          .setContentText("Gece uyuyakaldığınız için yedek sabah namazı alarmı çalıyor!")
+                          .setPriority(NotificationCompat.PRIORITY_MAX)
+                          .setCategory(NotificationCompat.CATEGORY_ALARM)
+                          .setOngoing(true)
+                          .setContentIntent(openPi)
+                          .addAction(0, "🛑 Uyandım (Alarmı Sustur)", durdurPi);
+
+                  if (nm != null) nm.notify(6162, builder.build());
+              }
+          }
+          EOF
+
+          cat << 'EOF' > android/app/src/main/java/com/novalang/vakitrehberim/UykuKoruyucuReceiver.java
+          package com.novalang.vakitrehberim;
+
+          import android.app.AlarmManager;
+          import android.app.PendingIntent;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.os.Build;
+          import org.json.JSONObject;
+          import java.util.Calendar;
+
+          public class UykuKoruyucuReceiver extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  String action = intent.getAction();
+                  SharedPreferences prefs = context.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE);
+                  String rawData = prefs.getString("vakit_widget_data", null);
+                  if (rawData == null) return;
+
+                  try {
+                      JSONObject obj = new JSONObject(rawData);
+                      boolean uykuAktif = obj.optBoolean("uykuKoruyucuAktif", false);
+                      if (!uykuAktif) return;
+
+                      AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+                      if (am == null) return;
+
+                      Intent alarmIntent = new Intent(context, SabahAlarmReceiver.class);
+                      alarmIntent.putExtra("islem", "cal");
+                      PendingIntent alarmPi = PendingIntent.getBroadcast(context, 7790, alarmIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+                      if (Intent.ACTION_USER_PRESENT.equals(action)) {
+                          // Kullanıcı telefonu kendi açtıysa yedek alarmı iptal et
+                          am.cancel(alarmPi);
+                          return;
+                      }
+
+                      if (Intent.ACTION_SCREEN_OFF.equals(action)) {
+                          Calendar simdiCal = Calendar.getInstance();
+                          int saat = simdiCal.get(Calendar.HOUR_OF_DAY);
+                          int dakika = simdiCal.get(Calendar.MINUTE);
+                          int toplamDk = saat * 60 + dakika;
+
+                          // Sadece gece 00:00 ile 04:30 arası ekran kapandığında devreye gir
+                          if (toplamDk >= 0 && toplamDk <= 270) {
+                              String mod = obj.optString("uykuAlarmMod", "gunes_35"); // "imsak_20" veya "gunes_35"
+                              long hedefMillis = -1;
+
+                              if ("imsak_20".equals(mod)) {
+                                  long imsakMs = VakitWidgetProvider.saatToMillisBugun(obj.optString("imsak", ""));
+                                  if (imsakMs != -1) hedefMillis = imsakMs - (20 * 60000L);
+                              } else {
+                                  long gunesMs = VakitWidgetProvider.saatToMillisBugun(obj.optString("gunes", ""));
+                                  if (gunesMs != -1) hedefMillis = gunesMs - (35 * 60000L);
+                              }
+
+                              if (hedefMillis > System.currentTimeMillis()) {
+                                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                                      am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, hedefMillis, alarmPi);
+                                  } else {
+                                      am.setExact(AlarmManager.RTC_WAKEUP, hedefMillis, alarmPi);
+                                  }
+                              }
+                          }
+                      }
+                  } catch (Exception ignored) {}
+              }
+          }
+          EOF
 
           cat << 'EOF' > android/app/src/main/java/com/novalang/vakitrehberim/VakitSoruReceiver.java
           package com.novalang.vakitrehberim;
@@ -240,6 +456,7 @@ jobs:
           public class VakitSoruReceiver extends BroadcastReceiver {
               @Override
               public void onReceive(Context context, Intent intent) {
+                  String tip = intent.getStringExtra("tip"); // "soru" veya "motivasyon"
                   String girenVakit = intent.getStringExtra("girenVakit");
                   String oncekiVakitAd = intent.getStringExtra("oncekiVakitAd");
                   String oncekiKazaKey = intent.getStringExtra("oncekiKazaKey");
@@ -250,6 +467,37 @@ jobs:
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm != null) {
                       NotificationChannel ch = new NotificationChannel(channelId, "Namaz Vakti ve Kaza Hatırlatıcı", NotificationManager.IMPORTANCE_HIGH);
                       nm.createNotificationChannel(ch);
+                  }
+
+                  Intent openApp = new Intent(context, MainActivity.class);
+                  PendingIntent openPi = PendingIntent.getActivity(context, notifId, openApp, PendingIntent.FLAG_IMMUTABLE);
+
+                  if ("motivasyon".equals(tip)) {
+                      int toplamKaza = 0;
+                      try {
+                          android.content.SharedPreferences prefs = context.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE);
+                          String rawKaza = prefs.getString("kaza_namazlari", "{}");
+                          org.json.JSONObject kazaObj = new org.json.JSONObject(rawKaza);
+                          java.util.Iterator<String> keys = kazaObj.keys();
+                          while (keys.hasNext()) {
+                              toplamKaza += kazaObj.optInt(keys.next(), 0);
+                          }
+                      } catch (Exception ignored) {}
+
+                      if (toplamKaza <= 0) return;
+
+                      String motiveMsg = "Toplam " + toplamKaza + " kaza borcun var. Şimdi 1 kaza kılarsan bitiş tarihin öne çekiliyor!";
+                      NotificationCompat.Builder mBuilder = new NotificationCompat.Builder(context, channelId)
+                              .setSmallIcon(R.mipmap.ic_launcher)
+                              .setContentTitle("🕌 Kaza Namazı Hatırlatması")
+                              .setContentText(motiveMsg)
+                              .setStyle(new NotificationCompat.BigTextStyle().bigText(motiveMsg))
+                              .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                              .setAutoCancel(true)
+                              .setContentIntent(openPi);
+
+                      if (nm != null) nm.notify(notifId, mBuilder.build());
+                      return;
                   }
 
                   Intent evetIntent = new Intent(context, KazaActionReceiver.class);
@@ -263,9 +511,6 @@ jobs:
                   hayirIntent.putExtra("vakitAdi", oncekiVakitAd);
                   hayirIntent.putExtra("notifId", notifId);
                   PendingIntent hayirPi = PendingIntent.getBroadcast(context, notifId * 10 + 2, hayirIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-                  Intent openApp = new Intent(context, MainActivity.class);
-                  PendingIntent openPi = PendingIntent.getActivity(context, notifId, openApp, PendingIntent.FLAG_IMMUTABLE);
 
                   String baslik = girenVakit + " Vakti Girdi";
                   String mesaj = (oncekiVakitAd != null && !oncekiVakitAd.isEmpty())
@@ -360,14 +605,64 @@ jobs:
                       else if ("İmsak".equals(hedefIsim)) { soruIntent.putExtra("oncekiVakitAd", "Yatsı"); soruIntent.putExtra("oncekiKazaKey", "yatsi"); }
                       PendingIntent soruPi = PendingIntent.getBroadcast(context, 7779, soruIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
+                      Intent motiveIntent = new Intent(context, VakitSoruReceiver.class);
+                      motiveIntent.putExtra("tip", "motivasyon");
+                      PendingIntent motivePi = PendingIntent.getBroadcast(context, 7782, motiveIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                      long motiveMillis = hedefMillis + 1800000L; // Vakitten 30 dakika sonra
+
                       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                           am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, sonrakiDakika, pi);
                           am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, sonrakiDakika, servicePi);
                           am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, hedefMillis, soruPi);
+                          if (!"Güneş".equals(hedefIsim)) {
+                              am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, motiveMillis, motivePi);
+                          }
                       } else {
                           am.setExact(AlarmManager.RTC_WAKEUP, sonrakiDakika, pi);
                           am.setExact(AlarmManager.RTC_WAKEUP, sonrakiDakika, servicePi);
                           am.setExact(AlarmManager.RTC_WAKEUP, hedefMillis, soruPi);
+                          if (!"Güneş".equals(hedefIsim)) {
+                              am.setExact(AlarmManager.RTC_WAKEUP, motiveMillis, motivePi);
+                          }
+                      }                      SharedPreferences prefs = context.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE);
+                      String rawData = prefs.getString("vakit_widget_data", null);
+                      if (rawData != null && !"Güneş".equals(hedefIsim)) {
+                          org.json.JSONObject obj = new org.json.JSONObject(rawData);
+                          boolean dndAktif = obj.optBoolean("dndAktif", false);
+                          if (dndAktif) {
+                              int gecikmeDk = obj.optInt("dndGecikme", 5);
+                              int sureDk = obj.optInt("dndSure", 25);
+                              boolean cumaMod = obj.optBoolean("cumaModAktif", true);
+                              boolean bugunCuma = (java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.FRIDAY);
+
+                              if (cumaMod && bugunCuma && "Öğle".equals(hedefIsim)) {
+                                  gecikmeDk = -15; // Cuma namazı için ezandan 15 dk önce (sela/hutbe başı) sessize al
+                                  sureDk = 45;
+                              }
+
+                              long baslangicMillis = hedefMillis + (gecikmeDk * 60000L);
+                              long bitisMillis = baslangicMillis + (sureDk * 60000L);
+                              Intent dndBaslat = new Intent(context, DndReceiver.class);
+                              dndBaslat.putExtra("islem", "sessize_al");
+                              dndBaslat.putExtra("vakitAdi", hedefIsim);
+                              PendingIntent piBaslat = PendingIntent.getBroadcast(context, 7780, dndBaslat, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+                              Intent dndBitir = new Intent(context, DndReceiver.class);
+                              dndBitir.putExtra("islem", "eski_haline_don");
+                              PendingIntent piBitir = PendingIntent.getBroadcast(context, 7781, dndBitir, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+                              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                                  if (baslangicMillis > simdi) {
+                                      am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, baslangicMillis, piBaslat);
+                                  }
+                                  am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, bitisMillis, piBitir);
+                              } else {
+                                  if (baslangicMillis > simdi) {
+                                      am.setExact(AlarmManager.RTC_WAKEUP, baslangicMillis, piBaslat);
+                                  }
+                                  am.setExact(AlarmManager.RTC_WAKEUP, bitisMillis, piBitir);
+                              }
+                          }
                       }
                   } catch (Exception ignored) {}
               }
@@ -463,10 +758,18 @@ jobs:
           public class VakitForegroundService extends Service {
               private static final String CHANNEL_ID = "vakit_sabit_gosterge_v4";
               private static final int NOTIF_ID = 6161;
+              private UykuKoruyucuReceiver uykuReceiver;
 
               @Override
               public void onCreate() {
                   super.onCreate();
+                  try {
+                      uykuReceiver = new UykuKoruyucuReceiver();
+                      android.content.IntentFilter filter = new android.content.IntentFilter();
+                      filter.addAction(Intent.ACTION_SCREEN_OFF);
+                      filter.addAction(Intent.ACTION_USER_PRESENT);
+                      registerReceiver(uykuReceiver, filter);
+                  } catch (Exception ignored) {}
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                       NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Sabit Vakit Sayacı", NotificationManager.IMPORTANCE_LOW);
                       channel.setShowBadge(false);
@@ -590,6 +893,14 @@ jobs:
               }
 
               @Override
+              public void onDestroy() {
+                  try {
+                      if (uykuReceiver != null) unregisterReceiver(uykuReceiver);
+                  } catch (Exception ignored) {}
+                  super.onDestroy();
+              }
+
+              @Override
               public IBinder onBind(Intent intent) { return null; }
           }
           EOF
@@ -601,7 +912,11 @@ jobs:
 
           import android.content.Intent;
           import android.os.Build;
+          import android.app.NotificationManager;
+          import android.content.Context;
           import android.os.Bundle;
+          import android.provider.Settings;
+          import android.webkit.JavascriptInterface;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
@@ -609,6 +924,27 @@ jobs:
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
                   servisiBaslat();
+                  try {
+                      this.bridge.getWebView().addJavascriptInterface(new Object() {
+                          @JavascriptInterface
+                          public boolean dndIzniVarMi() {
+                              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                                  NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                                  return nm != null && nm.isNotificationPolicyAccessGranted();
+                              }
+                              return true;
+                          }
+
+                          @JavascriptInterface
+                          public void dndIzinEkraniAc() {
+                              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                                  Intent intent = new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS);
+                                  intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                  startActivity(intent);
+                              }
+                          }
+                      }, "AndroidDnd");
+                  } catch (Exception ignored) {}
               }
 
               @Override
@@ -635,6 +971,8 @@ jobs:
           <service android:name=".VakitForegroundService" android:enabled="true" android:exported="false" android:foregroundServiceType="dataSync" />\
           <receiver android:name=".VakitSoruReceiver" android:enabled="true" android:exported="false" />\
           <receiver android:name=".KazaActionReceiver" android:enabled="true" android:exported="false" />\
+          <receiver android:name=".DndReceiver" android:enabled="true" android:exported="false" />\
+          <receiver android:name=".SabahAlarmReceiver" android:enabled="true" android:exported="false" />\
           <receiver android:name=".VakitWidgetProvider" android:exported="true">\
               <intent-filter>\
                   <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\
@@ -671,17 +1009,17 @@ jobs:
             -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
-          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Vakit-Rehberim-v1.3.1.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Vakit-Rehberim-v1.3.5.apk"
 
       - name: İmzalı APK Dosyasını İndirmeye Sun
         uses: actions/upload-artifact@v4
         with:
-          name: Vakit-Rehberim-v1.3.1-Imzali
-          path: Vakit-Rehberim-v1.3.1.apk
+          name: Vakit-Rehberim-v1.3.5-Imzali
+          path: Vakit-Rehberim-v1.3.5.apk
 
       - name: GitHub Releases Sayfasına Saf APK Olarak Yayınla
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.3.1
-          name: Vakit Rehberim v1.3.1
-          files: Vakit-Rehberim-v1.3.1.apk
+          tag_name: v1.3.5
+          name: Vakit Rehberim v1.3.5
+          files: Vakit-Rehberim-v1.3.5.apk

@@ -33,6 +33,56 @@
       font-weight: 700;
       cursor: pointer;
     }
+
+    .planner-card {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      border-radius: 14px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+    .planner-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.6rem;
+    }
+    .planner-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #4ade80;
+    }
+    .planner-select {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(245, 176, 65, 0.5);
+      border-radius: 8px;
+      padding: 0.35rem 0.6rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .planner-result {
+      background: rgba(34, 197, 94, 0.12);
+      border-radius: 10px;
+      padding: 0.75rem;
+      text-align: center;
+    }
+    .planner-date {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin: 4px 0;
+    }
+    .planner-sub {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+    .planner-motive {
+      margin-top: 0.55rem;
+      font-size: 0.76rem;
+      color: var(--primary-gold);
+      font-weight: 600;
+    }
     .kaza-grid {
       display: flex;
       flex-direction: column;
@@ -102,6 +152,24 @@
       <div class="kaza-bulk-row">
         <button class="bulk-btn" onclick="tumuneGunEkle(1)">+1 Gün (Tüm Vakitler)</button>
         <button class="bulk-btn" onclick="tumuneGunEkle(30)">+30 Gün (1 Ay)</button>
+      </div>
+    </div>
+
+    <div class="planner-card">
+      <div class="planner-header">
+        <span class="planner-title"><i class="fa-solid fa-calendar-check"></i> Otomatik Borç Bitirici</span>
+        <select id="gunlukKazaHedef" class="planner-select" onchange="planlayiciHedefDegisti()">
+          <option value="1">Günde 1 vakit</option>
+          <option value="2" selected>Günde 2 vakit</option>
+          <option value="3">Günde 3 vakit</option>
+          <option value="5">Günde 5 vakit (1 gün)</option>
+          <option value="10">Günde 10 vakit (2 gün)</option>
+        </select>      </div>
+      <div class="planner-result">
+        <div class="planner-sub">Tahmini Borç Bitiş Tarihi</div>
+        <div id="bitisTarihiMetin" class="planner-date">Borcunuz Yok</div>
+        <div id="kalanSureDetay" class="planner-sub">Tüm namazlarınız tamamlandı.</div>
+        <div id="motivasyonMesaji" class="planner-motive"></div>
       </div>
     </div>
 
@@ -196,6 +264,60 @@
         `;
       }).join('');
       document.getElementById('toplamKaza').innerText = `${toplam} Vakit`;
+
+      planlayiciHesapla(toplam);
+    }
+
+    function planlayiciHedefDegisti() {
+      const secilen = document.getElementById('gunlukKazaHedef').value;
+      localStorage.setItem('kaza_gunluk_hedef', secilen);
+      ekraniCiz();
+    }
+
+    function planlayiciHesapla(toplamVakit) {
+      const hedefSelect = document.getElementById('gunlukKazaHedef');
+      const kayitliHedef = localStorage.getItem('kaza_gunluk_hedef');
+      if (kayitliHedef && hedefSelect) hedefSelect.value = kayitliHedef;
+
+      const gunlukHiz = parseInt(hedefSelect ? hedefSelect.value : '2', 10) || 2;
+      const bitisEl = document.getElementById('bitisTarihiMetin');
+      const detayEl = document.getElementById('kalanSureDetay');
+      const motiveEl = document.getElementById('motivasyonMesaji');
+
+      if (toplamVakit <= 0) {
+        bitisEl.innerText = 'Borcunuz Yok 🎉';
+        detayEl.innerText = 'Kaza namazı borcunuz bulunmuyor.';
+        motiveEl.innerText = 'Allah kabul etsin, vakit namazlarınızda daim eylesin.';
+        return;
+      }
+
+      const gerekenGun = Math.ceil(toplamVakit / gunlukHiz);
+      const bitisTarihi = new Date();
+      bitisTarihi.setDate(bitisTarihi.getDate() + gerekenGun);
+
+      const tarihStr = bitisTarihi.toLocaleDateString('tr-TR', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        weekday: 'long'
+      });
+
+      const yil = Math.floor(gerekenGun / 365);
+      const ay = Math.floor((gerekenGun % 365) / 30);
+      const gun = (gerekenGun % 365) % 30;
+      let sureParcalari = [];
+      if (yil > 0) sureParcalari.push(`${yil} yıl`);
+      if (ay > 0) sureParcalari.push(`${ay} ay`);
+      if (gun > 0 || sureParcalari.length === 0) sureParcalari.push(`${gun} gün`);
+
+      bitisEl.innerText = tarihStr;
+      detayEl.innerText = `Günde ${gunlukHiz} vakit kılarak toplam ${gerekenGun} günde (${sureParcalari.join(' ')}) bitiyor.`;
+
+      if (gunlukHiz === 1) {
+        motiveEl.innerText = '💡 Şimdi 1 kaza kılarsan bitiş tarihin 1 gün öne çekiliyor!';
+      } else {
+        motiveEl.innerText = `💡 Bugünkü ${gunlukHiz} vakitlik hedefini tamamladığında bitiş tarihin 1 gün yaklaşacak!`;
+      }
     }
 
     nativeKazaSenkronizeEt();

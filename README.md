@@ -1,20 +1,23 @@
-# 🕌 Vakit Rehberim (v1.3.0)
+# 🕌 Vakit Rehberim (v1.3.5)
 
 **Vakit Rehberim**, Türkiye'nin 81 il ve tüm ilçeleri için internet bağlantısına ihtiyaç duymadan çalışan, çevrimdışı namaz vakti hesaplama motoruna sahip modern bir **Web (PWA)** ve **Android** ibadet rehberidir.
 
 ---
 
-## ✨ Neler Yeni? (v1.3.0 Sürüm Notları)
+## ✨ Neler Yeni? (v1.3.5 Sürüm Notları)
 
-- **📿 Esmaül Hüsna (99 İsim) & Tek Tuşla Zikirmatik Aktarımı (`esma.html`):** Allah'ın 99 isminin tamamı Arapça yazılışı, Türkçe okunuşu, anlamı ve ebced zikir sayısıyla listelenir. Herhangi bir ismin yanındaki zikir butonuna dokunulduğunda o ismin adı ve ebced hedefi doğrudan **Zikirmatik** ekranına aktarılır.
-- **📋 Kaza Namazı Çizelgesi (`kaza.html`) & Akıllı Bildirim Entegrasyonu:** Sabah, Öğle, İkindi, Akşam, Yatsı ve Vitir namazları için borç takibi sunar.
-  - **Bildirimden Otomatik Ekleme:** Vakit girdiğinde (örneğin Akşam vakti girdiğinde) bildirim panelinde *"Akşam vakti girdi. İkindi namazınızı kıldınız mı?"* sorusu ve **Evet / Hayır** butonları çıkar. **Hayır** butonuna basıldığında uygulamayı açmaya gerek kalmadan ilgili vakit kaza çizelgesine `+1` olarak eklenir.
-  - **Esnek Manuel Kontrol:** Çizelgedeki `+` ve `−` butonlarıyla, sayının üzerine dokunup doğrudan rakam yazarak veya `+1 Gün / +30 Gün` toplu ekleme kısayollarıyla kaza borçları kolayca düzenlenebilir.
-- **📜 İslami Tarihte Bugün:** Ana ekranda her gün için İslam ve Türk-İslam tarihindeki gerçek dönüm noktalarını (Bedir, Mekke'nin Fethi, Kudüs'ün Fethi, İstanbul'un Fethi vb.) gösteren kronolojik bilgi kartı eklendi.
-- **📍 Yakındaki Camiler:** Yan menüdeki **Yakındaki Camiler** seçeneği cihazın mevcut konumuyla harita uygulamasını (`geo:0,0?q=cami`) doğrudan açacak şekilde aktif hale getirildi.
-- **🗓️ Kalibre Edilmiş Hicri Takvim:** Hicri tarih hesaplaması Diyanet İşleri Başkanlığı hilal gözlem takvimiyle tam uyumlu hale getirildi.
-- **📱 Android 6.0+ Uyumlu Sabit Bildirim & Ana Ekran Widget'ı:** Bildirim panelindeki satır araları özel native düzen (`sabit_bildirim.xml`) ile ayrıştırıldı; eski Android 6 cihazlarda geri sayımın eksiye düşmesi engellenerek kalan süre net biçimde (`X sa Y dk kaldı`) gösterildi.
-- **🔐 İmzalı Release APK:** GitHub Actions derleme hattı imzalı `app-release.apk` üretecek şekilde güncellendi.
+- **🔇 Namaz Vaktinde Otomatik Sessize Alma (DND / Rahatsız Etmeyin):** Vakit girdiğinde veya ezandan belirlediğiniz süre (0–15 dk) sonra telefonu otomatik sessize alır; namaz süresi (15–45 dk) bittiğinde eski ses profiline geri döndürür.
+- **📅 Kaza Namazı "Otomatik Planlayıcı" (`kaza.html`):** Günlük kaza hedefinize göre toplam borcunuzun tam hangi tarihte biteceğini hesaplar ve vakit namazlarından 30 dakika sonra *"Şimdi 1 kaza kılarsan bitiş tarihin öne çekiliyor"* motivasyon bildirimi gönderir.
+- **☀️ Kıble + Güneş & Ay Hizası (`kible.html`):** Manyetik pusula sensörü olmayan veya şaşan telefonlar için seçili konum ve saate göre Güneş ile Ay'ın gökyüzündeki gerçek açısını hesaplayıp sensörsüz kıble hizalama sunar.
+- **⏰ Otomatik Uyku & Sabah Namazı Uyandırma Koruyucusu:** Gece `00:00 – 04:30` arasında ekran kilitli kaldığında uyuyakaldığınızı algılar ve sabah namazını kaçırmamanız için İmsak veya Güneş vaktine göre otomatik yedek alarm kurar.
+- **🧳 GPS'siz Yolcu (Seferi) Modu Otomatiği:** Konum izni istemeden, yaşadığınız şehirden **90 km veya daha uzak** bir il/ilçe seçtiğinizde otomatik devreye girerek 4 rekâtlık farzların 2 rekât kılınacağını hatırlatır.
+- **🕌 Cuma & Bayram Modu (Canlı Diyanet Hutbesi & Cami Sessizliği):** Cuma günleri güncel Diyanet Cuma Hutbesi özetini ve PDF bağlantısını gösterir; DND açıksa Cuma namazında ezandan 15 dakika önce telefonu otomatik sessize alır.
+- **📖 Kur'an Okuma Hızı, Hatim Bitiş Hesaplayıcı & Fotoğrafla Sayfa Tanıma (`hatim.html`):** Günlük ayırdığınız süre ve sayfa okuma hızınıza göre (600–606 sayfalık Mushaf seçenekleriyle) hatim bitiş tarihini hesaplar; Mushaf sayfasının fotoğrafını çektiğinizde Latin (`0–9`) ve Arapça (`٠–٩`) rakamları tanıyıp kaldığınız sayfayı otomatik işaretler.
+- **👨‍👩‍👧‍👦 Aile & Grup Vakit & Hatim Takibi (`aile.html`):** Sunucu veya üyelik gerektirmeden **4 haneli oda kodu** ile aile bireylerinin 30 cüzü paylaşmasını ve birbirine vakit hatırlatması göndermesini sağlar.
+- **🖼️ Vakit Arka Plan Resim Değiştirici:** Ayarlar menüsünden her vakit için galeriden özel arka plan görseli seçme ve tek tuşla sıfırlama desteği eklendi.
+- **📿 Esmaül Hüsna (99 İsim) & Tek Tuşla Zikirmatik Aktarımı (`esma.html`):** 99 ismin tamamı Arapça yazılışı, okunuşu, anlamı ve ebced hedefiyle doğrudan Zikirmatik ekranına aktarılır.
+- **📜 İslami Tarihte Bugün & Kalibre Edilmiş Hicri Takvim:** Diyanet hilal gözlem takvimiyle uyumlu Hicri tarih ve her güne özel İslam tarihi dönüm noktaları.
+- **🔐 İmzalı Release APK:** GitHub Actions derleme hattı Android 6.0+ (API 23+) uyumlu imzalı `app-release.apk` üretir.
 
 ---
 
@@ -22,8 +25,8 @@
 
 1. **%100 Çevrimdışı Vakit Motoru:** 81 il ve tüm ilçelerin vakitleri cihaz içinde hesaplanır; internet olmasa dahi kesintisiz çalışır.
 2. **Canlı Ana Ekran Widget'ı:** Günün 6 vaktini, Miladi ve Hicri tarihi, canlı saati ve bir sonraki vakte kalan süreyi ana ekranda gösterir.
-3. **Sessiz ve Görünür Sabit Bildirim Servisi:** Bildirim panelini aşağı çektiğinizde sonraki vakte kalan süreyi ve günün tüm vakitlerini tek bakışta sunar (Ayarlar menüsünden açılıp kapatılabilir).
-4. **Gerçek Kıble Pusulası (`kible.html`):** Cihazın manyetometre ve yön sensörlerini kullanarak Kâbe yönünü derece hassasiyetiyle gösterir.
+3. **Sessiz ve Görünür Sabit Bildirim Servisi:** Bildirim panelinde sonraki vakte kalan süreyi ve günün tüm vakitlerini tek bakışta sunar.
+4. **Gerçek Kıble Pusulası + Güneş/Ay Hizası (`kible.html`):** Hem manyetometre sensörüyle hem de sensörsüz gökyüzü hizalamasıyla Kâbe yönünü derece hassasiyetiyle gösterir.
 5. **Hedefli LCD Zikirmatik (`zikir.html`):** Hedef belirleme, titreşim geri bildirimi, ilerleme kaydı ve Esmaül Hüsna entegrasyonu içerir.
 6. **Dini Günler ve Geceler Takvimi (`dini_gunler.html`):** Kandiller, üç aylar, bayramlar ve mübarek geceleri listeler ve bildirim hatırlatıcısı kurar.
 
@@ -33,10 +36,12 @@
 
 ```text
 vakit-rehberim/
-├── index.html              # Ana ekran (Vakitler, geri sayım, Hicri takvim, Tarihte Bugün)
+├── index.html              # Ana ekran (Vakitler, geri sayım, Seferi & Cuma/Bayram rehberi, ayarlar)
+├── hatim.html              # Kur'an okuma hızı ölçer, hatim bitiş hesaplayıcı ve OCR sayfa tanıma
+├── aile.html               # 4 haneli oda kodlu P2P Aile & Grup 30 Cüz hatim paylaşımı
 ├── esma.html               # 99 Esmaül Hüsna listesi ve Zikirmatik aktarımı
-├── kaza.html               # Kaza namazı çizelgesi (Manuel + bildirim entegrasyonlu)
-├── kible.html              # Sensör destekli Kıble pusulası
+├── kaza.html               # Kaza namazı çizelgesi ve takvimli borç bitirici planlayıcı
+├── kible.html              # Sensör + Güneş/Ay hizalı Kıble pusulası
 ├── zikir.html              # Hedefli Zikirmatik
 ├── dini_gunler.html        # Dini günler ve geceler takvimi
 ├── manifest.json           # PWA yapılandırması
@@ -44,7 +49,7 @@ vakit-rehberim/
 ├── css/
 │   └── style.css           # Vakit bazlı dinamik tema ve arayüz stilleri
 ├── js/
-│   ├── app.js              # Ana uygulama mantığı, Hicri dönüşüm, widget ve bildirim senkronizasyonu
+│   ├── app.js              # Ana uygulama mantığı, DND, Seferi, Cuma hutbesi, widget ve bildirimler
 │   ├── esma_tarih.js       # 99 Esmaül Hüsna veritabanı ve İslami Tarihte Bugün kronolojisi
 │   └── ...                 # İl/ilçe ve vakit hesaplama verileri
 ├── icons/
@@ -62,29 +67,28 @@ Depoyu GitHub Pages üzerinden yayınlayabilir veya herhangi bir statik sunucuda
 
 ### Android APK Derleme (GitHub Actions)
 1. Depoda yapılan her `push` işleminde veya **Actions → Android Imzali APK Derle** sekmesinden manuel tetiklendiğinde GitHub Actions otomatik olarak çalışır.
-2. Capacitor projeyi Android'e dönüştürür; native widget (`VakitWidgetProvider.java`), sabit bildirim servisi (`VakitForegroundService.java`) ve kaza sorusu alıcılarını (`VakitSoruReceiver.java`, `KazaActionReceiver.java`) projeye entegre eder.
-3. İşlem tamamlandığında **Artifacts** bölümünden **`Vakit-Rehberim-v1.3.1-Imzali`** paketini indirip Android 6.0 (API 23) ve üzeri tüm cihazlara kurabilirsiniz.
+2. Capacitor projeyi Android'e dönüştürür; native widget (`VakitWidgetProvider.java`), sabit bildirim servisi (`VakitForegroundService.java`), otomatik sessize alma (`DndReceiver.java`), uyku koruyucusu (`UykuKoruyucuReceiver.java`, `SabahAlarmReceiver.java`) ve kaza sorusu alıcılarını (`VakitSoruReceiver.java`, `KazaActionReceiver.java`) projeye entegre eder.
+3. İşlem tamamlandığında **Artifacts** bölümünden **`Vakit-Rehberim-v1.3.5-Imzali`** paketini indirip Android 6.0 (API 23) ve üzeri tüm cihazlara kurabilirsiniz.
 
 ---
 
-## Sıradaki Eklenecekler (v1.3.5)
+## 🔜 Sıradaki Eklenecekler (v1.3.9)
 
-* **Kaza Namazı "Otomatik Planlayıcı" (Takvimli Borç Bitirici):** Sıradan `+ / -` sayacı yerine, **"Günde 2 vakit kaza kılsam toplam borcum hangi tarihte bitiyor?"** sorusunu hesaplayan ve her vakit namazından sonra **"Şimdi 1 kaza kılarsan bitiş tarihin 1 gün öne çekiliyor"** diye motive eden dinamik planlayıcı.
+- **🏠 Misafir / Ev Sahibi Kıble Paylaşım Kartı:** Eve veya iş yerine gelen misafirler *"Kıble ne tarafta?"* diye sorduğunda pusulayla uğraşmak yerine, kullanıcının bir kere evinin/iş yerinin krokisine göre işaretlediği kayıtlı oda kıble yönünü (örneğin *"Salondaki televizyon ünitesinin sağ çaprazı"*) tek tuşla gösteren kişisel not/kroki kartı.
 
-* **Cuma & Bayram Modu (Otomatik Hutbe Özeti ve Saat Hatırlatıcı):** Cuma günleri sabah saatinde o haftanın **Diyanet Cuma Hutbesi özetini** otomatik çeken ve camiye gidiş saatine **30 dakika kala** telefonun sesini otomatik kısan akıllı mod.
+- **🧮 Kaza Namazı "Hızlı Hesap Sihirbazı" (Yaş & Tarih Bazlı):** Kullanıcının ergenlik yaşını ve düzenli namaza başladığı yılı girdiğinde aradaki yılları otomatik hesaplayıp *"Toplam X yıllık, yani her vakitten Y adet kaza borcun var"* sonucunu çıkaran ve otomatik çeteleye aktaran tek seferlik hesaplama sihirbazı.
 
-* **Aile / Grup Vakit & Hatim Takibi (Kodu Paylaş, Birlikte Takip Et):** Sunucu veya üyelik istemeden sadece **4 haneli bir oda koduyla** aile bireylerinin veya arkadaş grubunun cüz/hatim paylaşımı yapabildiği ve birbirine vakit hatırlatması gönderebildiği hafif bağlantı sistemi.
+- **🖥️ Eski / İkinci Telefon İçin "Duvar / Masa Saati" Modu (Always-On Display / Vakitmatik):** Evde, okulda veya dükkânda kullanılmayan yedek bir telefonu şarja takıp masaya koyduğunda; ekranı hiç kapatmadan devasa dijital saat, sıradaki ezan vakti ve kalan süreyi gösteren tam ekran Mescit / Masa Panosu modu.
 
-* **Yolcu (Seferi) Modu Otomatiği:** Kullanıcı bulunduğu şehirden **90 km uzaklaştığını GPS'ten anladığı an** otomatik olarak **"Şu an Seferi (Yolcu) sınırındasınız — 4 rekatlık farzları 2 rekat kılabilirsiniz"** uyarısı çıkaran ve vakitleri otomatik yeni konuma göre güncelleyen akıllı yolculuk modu.
+- **📚 Fıkıh & İlmihal "Hızlı Durum Kartları" (Diyanet Fetva Modu):** Uzun metinler okumak yerine günlük hayatta en sık takılınan sorulara (*"Uçakta/otobüste namaz nasıl kılınır?"*, *"Seferilik hesabı nasıl yapılır?"*, *"Teyemmüm hangi durumda alınır?"* gibi) 2 cümlelik net cevap veren hızlı kartlar ve Diyanet kaynaklı fetva arama modu.
 
-* **Namaz Vaktinde Otomatik Sessize Alma (DND / Rahatsız Etmeyin):** Vakit girdiğinde veya ezan okunduktan **5 dakika sonra** telefonu otomatik sessize/titreşime alıp **20–30 dakika sonra** eski haline döndüren; camide veya evde telefon çalması derdini tamamen bitiren ve kullanıcıların en çok aradığı özellik.
+- **🔊 Kıble Sesli Sinyal Bulucu (Görme Engelliler ve Karanlık Ortam İçin):** Ekrana hiç bakmadan telefonu çevirdikçe Kâbe yönüne yaklaştıkça hızlanan radar bip sesi ve titreşim frekansı verip tam `0°` açıyı bulduğunda kesintisiz onay tonu çalan radar modu.
 
-* **Kıble + Güneş & Ay Hizası (Pusula Sensörü Bozuk Telefonlar İçin):** Eski veya pusula sensörü şaşan telefonlarda manyetik pusula yerine o anki saat ve konuma göre **güneşin veya ayın gökyüzündeki gerçek konumunu** ekranda gösterip **"Güneşi şu çizgiye hizalarsan tam Kâbe'ye dönmüş olursun"** diyen sıfır hatalı kıble bulucu.
+- **⏯️ Oto-Duraklatan Medya & Ses Kontrolü (Vakit Gelince Videoyu/Müziği Durdur):** Kullanıcı telefonunda YouTube, müzik veya oyun açıkken ezan vakti girdiği an arka plandaki sesi otomatik duraklatıp ezan bitince (veya 3 dakika sonra) kaldığı yerden devam ettiren akıllı medya koruyucusu.
 
-* **Kur'an Okuma Hızı ve Hatim Bitiş Hesaplayıcı (Fotoğrafla Sayfa Tanıma):** Kullanıcının günlük ayırdığı dakikayı (örneğin günde 10 dakika) ve ortalama okuma hızını baz alarak **"Bu tempoyla Kur'an'ı X gün sonra, tam şu tarihte bitiriyorsun"** diyen hafif okuyucu/takipçi. Kullanıcılar kaldıkları yerin **fotoğrafını çektiğinde** uygulama sayfayı otomatik tanıyıp kaldığı yeri kendisi işaretler.
+- **🏔️ Şehir / Rakım Bazlı İmsak & İftar Farkı Karşılaştırıcı:** Yüksek binalarda oturanlar veya yayla/dağlık bölgeye çıkanlar için bulundukları rakıma göre güneşin gerçek batış/doğuş farkını gösteren ve başka bir şehirdeki yakınlarının iftar/ezan saatini aynı ekranda yan yana kıyaslayan çift şehir görünümü.
 
-* **Otomatik Uyku & Sabah Namazı Uyandırma Koruyucusu:** Gece yatmadan önce alarm kurmayı unutanlar için, telefon gece belirli bir saatten sonra (örneğin **00:00'dan sonra**) hareketsiz kaldığında kullanıcının uyuduğunu anlayıp **imsaktan 20 dakika öncesine** otomatik yedek alarm kuran akıllı uyku koruyucusu.
-
+---
 
 ## 📄 Lisans
 

@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Aile & Grup Hatim Takibi - Vakit Rehberim</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-512.png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    .bottom-nav, nav#tabs {
+      position: fixed !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+      height: 64px !important;
+      display: flex !important;
+      justify-content: space-around !important;
+      align-items: center !important;
+      background: rgba(11, 61, 46, 0.96) !important;
+      border-top: 1px solid rgba(255, 255, 255, 0.15) !important;
+      z-index: 9999 !important;
+    }
+    .aile-card {
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid rgba(245, 176, 65, 0.35);
+      border-radius: 16px;
+      padding: 1rem;
+      margin-bottom: 0.9rem;
+    }
+    .room-code-box {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: 6px;
+      color: var(--primary-gold);
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px dashed rgba(245, 176, 65, 0.6);
+      border-radius: 12px;
+      padding: 0.5rem 1rem;
+      display: inline-block;
+      margin: 0.4rem 0;
+    }
+    .input-dark {
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      border-radius: 10px;
+      border: 1px solid rgba(245, 176, 65, 0.4);
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 0.95rem;
+      box-sizing: border-box;
+      margin-top: 6px;
+    }
+    .btn-gold {
+      width: 100%;
+      padding: 0.72rem;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #f5b041, #d97706);
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .btn-green {
+      width: 100%;
+      padding: 0.72rem;
+      border-radius: 10px;
+      border: none;
+      background: #10b981;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .cuz-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 0.7rem;
+    }
+    .cuz-item {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 0.55rem 0.35rem;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.2s;
+    }
+    .cuz-item:active {
+      transform: scale(0.96);
+    }
+    .cuz-item.taken {
+      border-color: rgba(245, 176, 65, 0.7);
+      background: rgba(245, 176, 65, 0.14);
+    }
+    .cuz-item.done {
+      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.2);
+    }
+    .cuz-no {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #f8fafc;
+    }
+    .cuz-owner {
+      font-size: 0.7rem;
+      color: #cbd5e1;
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .status-pill {
+      display: inline-block;
+      font-size: 0.74rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      margin-top: 4px;
+    }
+    .status-pill.online {
+      background: rgba(34, 197, 94, 0.2);
+      color: #4ade80;
+    }
+    .vakit-check-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 0.6rem;
+    }
+    .mini-action-btn {
+      flex: 1;
+      padding: 0.55rem 0.4rem;
+      border-radius: 9px;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(15, 23, 42, 0.8);
+      color: #f8fafc;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body style="padding-bottom: 85px;">
+  <header class="top-section" style="padding-top: 1.2rem;">
+    <div class="header-nav">
+      <button class="icon-btn" onclick="window.location.href='index.html'"><i class="fa-solid fa-arrow-left"></i></button>
+      <span class="app-name">Aile & Grup Hatim</span>
+      <button class="icon-btn" onclick="odadanCik()" title="Odadan Çık"><i class="fa-solid fa-right-from-bracket"></i></button>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- ODA GİRİŞ / OLUŞTURMA EKRANI -->
+    <div id="odaGirisPanel">
+      <div class="aile-card">
+        <div style="font-weight:700; color:var(--primary-gold); font-size:0.95rem;">
+          <i class="fa-solid fa-user"></i> 1. Adınız (Üyelik Gerekmez)
+        </div>
+        <input type="text" id="kullaniciAdiInput" class="input-dark" placeholder="Örn: Ahmet, Anne, Babam..." maxlength="18">
+      </div>
+
+      <div class="aile-card">
+        <div style="font-weight:700; color:#4ade80; font-size:0.95rem;">
+          <i class="fa-solid fa-plus-circle"></i> Yeni Aile / Grup Odası Kur
+        </div>
+        <p style="font-size:0.8rem; color:#cbd5e1; margin-top:4px;">
+          4 haneli özel oda kodu oluşturur. Kodu ailenizle paylaşarak 30 cüzü birlikte takip edebilirsiniz.
+        </p>
+        <button class="btn-green" onclick="yeniOdaKur()">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> 4 Haneli Oda Kodu Oluştur
+        </button>
+      </div>
+
+      <div class="aile-card">
+        <div style="font-weight:700; color:#38bdf8; font-size:0.95rem;">
+          <i class="fa-solid fa-key"></i> Mevcut Odaya Katıl
+        </div>
+        <input type="tel" id="katilKodInput" class="input-dark" placeholder="4 haneli oda kodunu girin (Örn: 4829)" maxlength="4" style="text-align:center; font-size:1.2rem; letter-spacing:4px; font-weight:700;">
+        <button class="btn-gold" onclick="odayaKatil()">
+          <i class="fa-solid fa-users"></i> Odaya Bağlan
+        </button>
+      </div>
+    </div>
+
+    <!-- AKTİF ODA EKRANI -->
+    <div id="aktifOdaPanel" style="display:none;">
+      <div class="aile-card" style="text-align:center;">
+        <div style="font-size:0.78rem; color:#94a3b8;">Aile / Grup Oda Kodunuz</div>
+        <div class="room-code-box" id="aktifOdaKoduText">----</div>
+        <div>
+          <span id="baglantiDurumPill" class="status-pill">Yerel Mod (Bağlantı bekleniyor)</span>
+        </div>
+
+        <div class="vakit-check-bar">
+          <button class="mini-action-btn" onclick="odaKoduPaylas()">
+            <i class="fa-solid fa-share-nodes" style="color:#fbbf24;"></i> Kodu Paylaş
+          </button>
+          <button class="mini-action-btn" onclick="vakitHatirlatmasiGonder()">
+            <i class="fa-solid fa-bell" style="color:#4ade80;"></i> Vakit Hatırlat
+          </button>
+        </div>
+
+        <div id="sonBildirimKutusu" style="display:none; margin-top:8px; padding:6px 10px; border-radius:8px; background:rgba(34,197,94,0.16); border:1px solid rgba(34,197,94,0.4); font-size:0.78rem; color:#bbf7d0;"></div>
+      </div>
+
+      <div class="aile-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-weight:700; color:var(--primary-gold); font-size:0.95rem;">
+            <i class="fa-solid fa-book-quran"></i> 30 Cüz Hatim Paylaşımı
+          </span>
+          <span id="hatimTamamlananSayac" style="font-size:0.8rem; color:#4ade80; font-weight:700;">0 / 30 Bitti</span>
+        </div>
+        <p style="font-size:0.76rem; color:#94a3b8; margin-top:4px;">
+          Boş cüze dokunarak üzerinize alın; bitirdiğinizde tekrar dokunup <strong>Tamamlandı</strong> işaretleyin.
+        </p>
+        <div class="cuz-grid" id="cuzGridContainer"></div>
+      </div>
+    </div>
+  </main>
+
+  <nav id="tabs" class="bottom-nav">
+    <button onclick="window.location.href='index.html'"><i class="fa-solid fa-clock"></i><span>Vakitler</span></button>
+    <button onclick="window.location.href='kible.html'"><i class="fa-solid fa-compass"></i><span>Kıble</span></button>
+    <button onclick="window.location.href='zikir.html'"><i class="fa-solid fa-circle-dot"></i><span>Zikir</span></button>
+    <button onclick="window.location.href='ramazan.html'"><i class="fa-solid fa-moon"></i><span>Ramazan</span></button>
+  </nav>
+
+  <script>
+    const AILE_AD_KEY = 'aile_kullanici_adi';
+    const AILE_ODA_KEY = 'aile_aktif_oda_kodu';
+    const AILE_ROL_KEY = 'aile_oda_rolu'; // 'host' veya 'guest'
+
+    let peer = null;
+    let baglantilar = [];
+    let aktifKod = '';
+    let aktifRol = '';
+    let kullaniciAdi = '';
+    // cuzDurumlari: { "1": { sahip: "Ahmet", durum: "alindi" | "bitti", ts: 1730000000 } }
+    let cuzDurumlari = {};
+
+    function odaVerisiAnahtari(kod) {
+      return `aile_hatim_data_${kod}`;
+    }
+
+    function yerelOdaKaydet() {
+      if (!aktifKod) return;
+      localStorage.setItem(odaVerisiAnahtari(aktifKod), JSON.stringify(cuzDurumlari));
+    }
+
+    function yerelOdaYukle(kod) {
+      try {
+        const raw = localStorage.getItem(odaVerisiAnahtari(kod));
+        cuzDurumlari = raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        cuzDurumlari = {};
+      }
+    }
+
+    function durumGuncelle(metin, onlineMi) {
+      const pill = document.getElementById('baglantiDurumPill');
+      if (!pill) return;
+      pill.textContent = metin;
+      pill.className = 'status-pill' + (onlineMi ? ' online' : '');
+    }
+
+    function veriyiHerkeseYay(ekstraMesaj) {
+      yerelOdaKaydet();
+      const paket = {
+        tip: 'SYNC',
+        cuzler: cuzDurumlari,
+        mesaj: ekstraMesaj || null
+      };
+      baglantilar.forEach(conn => {
+        if (conn && conn.open) {
+          try { conn.send(paket); } catch (e) {}
+        }
+      });
+    }
+
+    function gelenPaketiIsle(paket, gonderenConn) {
+      if (!paket || typeof paket !== 'object') return;
+      if (paket.tip === 'SYNC' && paket.cuzler) {
+        // Zaman damgasına (ts) göre en güncel cüz durumunu birleştir
+        Object.keys(paket.cuzler).forEach(no => {
+          const gelen = paket.cuzler[no];
+          const yerel = cuzDurumlari[no];
+          if (!yerel || (gelen && gelen.ts >= (yerel.ts || 0))) {
+            if (gelen === null) delete cuzDurumlari[no];
+            else cuzDurumlari[no] = gelen;
+          }
+        });
+        yerelOdaKaydet();
+        cuzTablosunuCiz();
+
+        // Host ise diğer bağlı üyelere de ilet
+        if (aktifRol === 'host') {
+          baglantilar.forEach(c => {
+            if (c !== gonderenConn && c.open) {
+              try { c.send({ tip: 'SYNC', cuzler: cuzDurumlari, mesaj: paket.mesaj }); } catch (e) {}
+            }
+          });
+        }
+      }
+
+      if (paket.mesaj) {
+        const kutu = document.getElementById('sonBildirimKutusu');
+        if (kutu) {
+          kutu.style.display = 'block';
+          kutu.innerHTML = `<i class="fa-solid fa-bell"></i> ${paket.mesaj}`;
+        }
+      }
+    }
+
+    function p2pBaglantiBaslat(kod, rol) {
+      if (typeof Peer === 'undefined') {
+        durumGuncelle('Çevrimdışı Mod (Veriler cihazda saklanır)', false);
+        return;
+      }
+      if (peer) {
+        try { peer.destroy(); } catch (e) {}
+      }
+      baglantilar = [];
+      const hostPeerId = `vr-hatim-oda-${kod}`;
+
+      if (rol === 'host') {
+        peer = new Peer(hostPeerId);
+        peer.on('open', () => {
+          durumGuncelle('Oda Açık • Aile üyeleri bağlanabilir', true);
+        });
+        peer.on('connection', (conn) => {
+          baglantilar.push(conn);
+          conn.on('open', () => {
+            durumGuncelle(`Bağlı Üye Sayısı: ${baglantilar.filter(c => c.open).length + 1}`, true);
+            conn.send({ tip: 'SYNC', cuzler: cuzDurumlari });
+          });
+          conn.on('data', (data) => gelenPaketiIsle(data, conn));
+          conn.on('close', () => {
+            baglantilar = baglantilar.filter(c => c !== conn);
+            durumGuncelle(`Bağlı Üye Sayısı: ${baglantilar.filter(c => c.open).length + 1}`, true);
+          });
+        });
+        peer.on('error', () => {
+          // Eğer oda kodu zaten açıksa misafir olarak bağlanmayı dene
+          p2pBaglantiBaslat(kod, 'guest');
+        });
+      } else {
+        peer = new Peer();
+        peer.on('open', () => {
+          durumGuncelle('Odaya bağlanılıyor...', false);
+          const conn = peer.connect(hostPeerId);
+          baglantilar.push(conn);
+          conn.on('open', () => {
+            durumGuncelle('Odaya Bağlandı • Canlı Senkronize', true);
+            conn.send({ tip: 'SYNC', cuzler: cuzDurumlari });
+          });
+          conn.on('data', (data) => gelenPaketiIsle(data, conn));
+          conn.on('close', () => {
+            durumGuncelle('Oda kurucusu çevrimdışı • Yerel mod aktif', false);
+          });
+        });
+        peer.on('error', () => {
+          durumGuncelle('Çevrimdışı / Yerel Kayıt Modu', false);
+        });
+      }
+    }
+
+    function odayiAc(kod, rol) {
+      aktifKod = kod;
+      aktifRol = rol;
+      localStorage.setItem(AILE_ODA_KEY, kod);
+      localStorage.setItem(AILE_ROL_KEY, rol);
+
+      document.getElementById('odaGirisPanel').style.display = 'none';
+      document.getElementById('aktifOdaPanel').style.display = 'block';
+      document.getElementById('aktifOdaKoduText').textContent = kod;
+
+      yerelOdaYukle(kod);
+      cuzTablosunuCiz();
+      p2pBaglantiBaslat(kod, rol);
+    }
+
+    function yeniOdaKur() {
+      const ad = document.getElementById('kullaniciAdiInput').value.trim();
+      if (!ad) {
+        Swal.fire({ icon: 'warning', title: 'Adınızı Yazın', text: 'Cüz paylaşımında görünmesi için adınızı girin.', confirmButtonColor: '#0b3d2e' });
+        return;
+      }
+      kullaniciAdi = ad;
+      localStorage.setItem(AILE_AD_KEY, ad);
+      const rastgeleKod = String(Math.floor(1000 + Math.random() * 9000));
+      odayiAc(rastgeleKod, 'host');
+    }
+
+    function odayaKatil() {
+      const ad = document.getElementById('kullaniciAdiInput').value.trim();
+      const kod = document.getElementById('katilKodInput').value.trim();
+      if (!ad) {
+        Swal.fire({ icon: 'warning', title: 'Adınızı Yazın', text: 'Önce adınızı girin.', confirmButtonColor: '#0b3d2e' });
+        return;
+      }
+      if (!/^\d{4}$/.test(kod)) {
+        Swal.fire({ icon: 'warning', title: 'Geçersiz Kod', text: 'Lütfen 4 haneli oda kodunu girin.', confirmButtonColor: '#0b3d2e' });
+        return;
+      }
+      kullaniciAdi = ad;
+      localStorage.setItem(AILE_AD_KEY, ad);
+      odayiAc(kod, 'guest');
+    }
+
+    function odadanCik() {
+      if (!aktifKod) {
+        window.location.href = 'index.html';
+        return;
+      }
+      localStorage.removeItem(AILE_ODA_KEY);
+      localStorage.removeItem(AILE_ROL_KEY);
+      if (peer) { try { peer.destroy(); } catch (e) {} }
+      aktifKod = '';
+      document.getElementById('aktifOdaPanel').style.display = 'none';
+      document.getElementById('odaGirisPanel').style.display = 'block';
+    }
+
+    function cuzTiklandi(no) {
+      const mevcut = cuzDurumlari[no];
+      const simdi = Date.now();
+
+      if (!mevcut) {
+        // Boş cüzü üzerine al
+        cuzDurumlari[no] = { sahip: kullaniciAdi, durum: 'alindi', ts: simdi };
+        veriyiHerkeseYay(`${kullaniciAdi}, ${no}. Cüzü aldı.`);
+      } else if (mevcut.sahip === kullaniciAdi && mevcut.durum === 'alindi') {
+        // Kendi aldığı cüzü tamamlandı yap
+        cuzDurumlari[no] = { sahip: kullaniciAdi, durum: 'bitti', ts: simdi };
+        veriyiHerkeseYay(`${kullaniciAdi}, ${no}. Cüzü tamamladı! 🎉`);
+      } else if (mevcut.sahip === kullaniciAdi && mevcut.durum === 'bitti') {
+        // Bırak / sıfırla
+        delete cuzDurumlari[no];
+        veriyiHerkeseYay(`${kullaniciAdi}, ${no}. Cüzü boşa çıkardı.`);
+      } else {
+        Swal.fire({
+          icon: 'info',
+          title: `${no}. Cüz Alınmış`,
+          text: `Bu cüz şu an "${mevcut.sahip}" tarafından okunuyor (${mevcut.durum === 'bitti' ? 'Tamamlandı' : 'Devam ediyor'}).`,
+          timer: 1800,
+          showConfirmButton: false
+        });
+        return;
+      }
+      cuzTablosunuCiz();
+    }
+
+    function cuzTablosunuCiz() {
+      const grid = document.getElementById('cuzGridContainer');
+      if (!grid) return;
+      grid.innerHTML = '';
+      let bitenSayisi = 0;
+
+      for (let i = 1; i <= 30; i++) {
+        const kayit = cuzDurumlari[String(i)];
+        if (kayit && kayit.durum === 'bitti') bitenSayisi++;
+
+        const div = document.createElement('div');
+        div.className = 'cuz-item' + (kayit ? (kayit.durum === 'bitti' ? ' done' : ' taken') : '');
+        div.onclick = () => cuzTiklandi(String(i));
+
+        let altYazi = 'Boş (Al)';
+        if (kayit) {
+          altYazi = kayit.durum === 'bitti' ? `✓ ${kayit.sahip}` : `${kayit.sahip}`;
+        }
+
+        div.innerHTML = `
+          <div class="cuz-no">${i}. Cüz</div>
+          <div class="cuz-owner">${altYazi}</div>
+        `;
+        grid.appendChild(div);
+      }
+
+      const sayacEl = document.getElementById('hatimTamamlananSayac');
+      if (sayacEl) sayacEl.textContent = `${bitenSayisi} / 30 Bitti`;
+    }
+
+    function odaKoduPaylas() {
+      const metin = `Vakit Rehberim uygulamasında Aile Hatim odamıza katıl! Oda Kodu: ${aktifKod}`;
+      if (navigator.share) {
+        navigator.share({ title: 'Aile Hatim Odası', text: metin }).catch(() => {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(metin);
+        Swal.fire({ icon: 'success', title: 'Davet Kopyalandı', text: metin, timer: 1600, showConfirmButton: false });
+      }
+    }
+
+    function vakitHatirlatmasiGonder() {
+      const saat = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+      const mesaj = `${kullaniciAdi} (${saat}): Haydi namaz vaktini kaçırmayalım! 🕌`;
+      veriyiHerkeseYay(mesaj);
+      const kutu = document.getElementById('sonBildirimKutusu');
+      if (kutu) {
+        kutu.style.display = 'block';
+        kutu.innerHTML = `<i class="fa-solid fa-check"></i> Hatırlatma gönderildi: "${mesaj}"`;
+      }
+    }
+
+    // Sayfa açılışında kayıtlı ad ve oda varsa otomatik yükle
+    document.addEventListener('DOMContentLoaded', () => {
+      const kayitliAd = localStorage.getItem(AILE_AD_KEY);
+      if (kayitliAd) {
+        kullaniciAdi = kayitliAd;
+        document.getElementById('kullaniciAdiInput').value = kayitliAd;
+      }
+      const kayitliOda = localStorage.getItem(AILE_ODA_KEY);
+      const kayitliRol = localStorage.getItem(AILE_ROL_KEY) || 'host';
+      if (kayitliAd && kayitliOda) {
+        odayiAc(kayitliOda, kayitliRol);
+      }
+    });
+  </script>
+</body>
+</html>

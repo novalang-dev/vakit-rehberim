@@ -11,6 +11,218 @@ const VAKIT_IKONLARI = {
 const SECILI_SEHIR_KEY = 'sehir';
 const SECILI_ILCE_KEY = 'ilce';
 const SABIT_BILDIRIM_KEY = 'sabitBildirimAktif';
+const DND_AKTIF_KEY = 'dndAktif';
+const DND_GECIKME_KEY = 'dndGecikme';
+const DND_SURE_KEY = 'dndSure';
+const UYKU_KORUYUCU_KEY = 'uykuKoruyucuAktif';
+const UYKU_MOD_KEY = 'uykuAlarmMod';
+const IKAMETGAH_SEHIR_KEY = 'ikametgahSehir';
+const IKAMETGAH_ILCE_KEY = 'ikametgahIlce';
+const SEFERI_MANUEL_KEY = 'seferiManuelAktif';
+const CUMA_MOD_KEY = 'cumaBayramModAktif';
+
+const CUMA_HUTBE_OZETLERI = [
+  'Kardeşlik ve Dayanışma: "Müminler ancak kardeştirler. Öyleyse kardeşlerinizin arasını düzeltin." (Hucurât, 10). Kırgınlıkları bitirip gönül alma günüdür.',
+  'Vaktin Kıymeti ve İbadet: Cuma vakti ezan okunduğunda dünya meşgalelerini bırakıp Allah\'ı anmaya koşmak müminin en güzel şiarıdır.',
+  'Anne-Baba Hakkı ve Sıla-i Rahim: Ailemize ve büyüklerimize vakit ayırmak, hayır dualarını almak ömrümüze bereket katar.',
+  'Doğruluk ve Güvenilirlik: Ticarette, sözde ve işte dürüst olmak Peygamber Efendimizin (s.a.v.) bizlere en büyük emanetidir.',
+  'İyilik ve Yardımlaşma: Komşusu açken tok yatmayan bir ümmetin fertleri olarak çevremizdeki ihtiyaç sahiplerini gözetelim.'
+];
+
+function saatDakikaEkle(saatStr, eklenecekDk) {
+  if (!saatStr || !saatStr.includes(':')) return '--:--';
+  const [h, m] = saatStr.split(':').map(Number);
+  const toplam = (h * 60 + m + eklenecekDk + 1440) % 1440;
+  return `${String(Math.floor(toplam / 60)).padStart(2, '0')}:${String(toplam % 60).padStart(2, '0')}`;
+}
+
+function cumaVeBayramDurumunuGuncelle(vakitler) {
+  const banner = document.getElementById('cumaBayramBanner');
+  if (!banner) return;
+
+  const modAktif = localStorage.getItem(CUMA_MOD_KEY) !== 'false';
+  if (!modAktif) {
+    banner.style.display = 'none';
+    return;
+  }
+
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const d = now.getDate();
+  const cumaMi = now.getDay() === 5;
+
+  // Bayram günü kontrolü (Ramazan ve Kurban Bayramı 1. günleri)
+  const bayramKaydi = DINI_GUNLER_BILDIRIM.find(
+    dg => dg.yil === y && dg.ay === m && dg.gun === d && dg.mesaj.includes('Bayramınız')
+  );
+
+  const baslikEl = document.getElementById('cumaBayramBaslik');
+  const saatBadge = document.getElementById('cumaBayramSaatBadge');
+  const ozetEl = document.getElementById('cumaBayramOzet');
+
+  if (bayramKaydi) {
+    banner.style.display = 'block';
+    const bayramSaati = saatDakikaEkle(vakitler.gunes, 45);
+    if (baslikEl) baslikEl.innerHTML = '<i class="fa-solid fa-star-and-crescent"></i> Bayramınız Mübarek Olsun!';
+    if (saatBadge) saatBadge.textContent = `Bayram Namazı: ~${bayramSaati}`;
+    if (ozetEl) ozetEl.textContent = `${bayramKaydi.mesaj} Bayram namazı güneş doğduktan yaklaşık 45 dakika sonra kılınır.`;
+  } else if (cumaMi) {
+    banner.style.display = 'block';
+    const camiCikis = saatDakikaEkle(vakitler.ogle, -35);
+    const haftaIndex = Math.floor(now.getTime() / (7 * 86400000)) % CUMA_HUTBE_OZETLERI.length;
+    if (baslikEl) baslikEl.innerHTML = '<i class="fa-solid fa-mosque"></i> Hayırlı Cumalar • Cuma Rehberi';
+    if (saatBadge) saatBadge.textContent = `Camiye Çıkış: ${camiCikis}`;
+
+    const bugunKey = `${y}-${m + 1}-${d}`;
+    const onbellekRaw = localStorage.getItem('diyanet_son_hutbe');
+    let onbellek = null;
+    try { if (onbellekRaw) onbellek = JSON.parse(onbellekRaw); } catch (e) {}
+
+    if (onbellek && onbellek.tarihKey === bugunKey) {
+      if (ozetEl) ozetEl.innerHTML = onbellek.html;
+    } else {
+      if (ozetEl) ozetEl.innerHTML = `<strong>Haftanın Hutbe Özeti:</strong> ${CUMA_HUTBE_OZETLERI[haftaIndex]}`;
+      diyanetGuncelHutbeGetir(bugunKey, ozetEl);
+    }
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+async function diyanetGuncelHutbeGetir(bugunKey, ozetEl) {
+  if (!navigator.onLine) return;
+  const hedefUrl = 'https://dinhizmetleri.diyanet.gov.tr/kategoriler/yayinlarimiz/hutbeler/t%C3%BCrk%C3%A7e';
+  const kaynaklar = [
+    hedefUrl,
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(hedefUrl)}`
+  ];
+
+  for (const url of kaynaklar) {
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) continue;
+      const htmlText = await res.text();
+      const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+
+      // Diyanet sayfasındaki ilk hutbe satırını ve PDF bağlantısını yakala
+      const pdfLinkEl = doc.querySelector('a[href$=".pdf"], a[href*=".pdf"]');
+      const baslikSatiri = doc.querySelector('table tbody tr td a, .hutbe-listesi a, article h3 a, .ms-listviewtable tr td a');
+
+      let baslik = baslikSatiri ? baslikSatiri.textContent.trim() : '';
+      let pdfHref = pdfLinkEl ? pdfLinkEl.getAttribute('href') : '';
+      if (pdfHref && !pdfHref.startsWith('http')) {
+        pdfHref = 'https://dinhizmetleri.diyanet.gov.tr' + (pdfHref.startsWith('/') ? '' : '/') + pdfHref;
+      }
+
+      // Eğer hutbe detay sayfası linki varsa ilk paragrafından gerçek özet çıkar
+      let gercekOzet = '';
+      if (baslikSatiri && baslikSatiri.getAttribute('href') && !baslikSatiri.getAttribute('href').endsWith('.pdf')) {
+        let detayUrl = baslikSatiri.getAttribute('href');
+        if (!detayUrl.startsWith('http')) {
+          detayUrl = 'https://dinhizmetleri.diyanet.gov.tr' + (detayUrl.startsWith('/') ? '' : '/') + detayUrl;
+        }
+        try {
+          const detayRes = await fetch(url.includes('allorigins') ? `https://api.allorigins.win/raw?url=${encodeURIComponent(detayUrl)}` : detayUrl);
+          if (detayRes.ok) {
+            const detayDoc = new DOMParser().parseFromString(await detayRes.text(), 'text/html');
+            const paragraflar = Array.from(detayDoc.querySelectorAll('p'))
+              .map(p => p.textContent.trim())
+              .filter(t => t.length > 60 && !t.includes('Tarih:'));
+            if (paragraflar.length > 0) {
+              gercekOzet = paragraflar[0].slice(0, 240) + (paragraflar[0].length > 240 ? '...' : '');
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (baslik || pdfHref) {
+        let ciktiHtml = `<strong>Bu Haftanın Hutbesi:</strong> ${baslik || 'Diyanet Güncel Cuma Hutbesi'}`;
+        if (gercekOzet) ciktiHtml += `<br><span style="opacity:0.92;">${gercekOzet}</span>`;
+        if (pdfHref) {
+          ciktiHtml += `<div style="margin-top:6px;"><a href="${pdfHref}" target="_blank" style="display:inline-block; background:#fbbf24; color:#0f172a; padding:3px 9px; border-radius:6px; font-weight:700; font-size:0.75rem; text-decoration:none;"><i class="fa-solid fa-file-pdf"></i> Hutbe PDF'ini Oku</a></div>`;
+        }
+        localStorage.setItem('diyanet_son_hutbe', JSON.stringify({ tarihKey: bugunKey, html: ciktiHtml }));
+        if (ozetEl) ozetEl.innerHTML = ciktiHtml;
+        break;
+      }
+    } catch (err) {}
+  }
+}
+
+function ilIlceKoordinatGetir(city, dist) {
+  if (typeof IL_ILCE_DB === 'undefined' || !IL_ILCE_DB[city]) return null;
+  const ilVeri = IL_ILCE_DB[city];
+  const ilceler = ilVeri.ilceler || ilVeri;
+  if (dist && ilceler[dist]) {
+    if (Array.isArray(ilceler[dist])) return { lat: ilceler[dist][0], lon: ilceler[dist][1] };
+    if (ilceler[dist].lat && ilceler[dist].lon) return { lat: ilceler[dist].lat, lon: ilceler[dist].lon };
+  }
+  if (ilVeri.lat && ilVeri.lon) return { lat: ilVeri.lat, lon: ilVeri.lon };
+  return null;
+}
+
+function kusUcusuKmHesapla(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+function seferiDurumunuGuncelle(city, dist) {
+  const banner = document.getElementById('seferiBanner');
+  const mesafeBadge = document.getElementById('seferiMesafeBadge');
+  const aciklamaEl = document.getElementById('seferiAciklamaMetni');
+  const toggleSeferi = document.getElementById('toggleSeferiMod');
+  const ikametgahText = document.getElementById('ikametgahBilgiText');
+
+  let evSehir = localStorage.getItem(IKAMETGAH_SEHIR_KEY);
+  let evIlce = localStorage.getItem(IKAMETGAH_ILCE_KEY);
+
+  // İlk açılışta seçilen şehri otomatik "Yaşadığınız Şehir" kaydet
+  if (!evSehir && city) {
+    evSehir = city;
+    evIlce = dist || '';
+    localStorage.setItem(IKAMETGAH_SEHIR_KEY, evSehir);
+    localStorage.setItem(IKAMETGAH_ILCE_KEY, evIlce);
+  }
+
+  if (ikametgahText) {
+    ikametgahText.textContent = evSehir ? `Yaşadığınız Şehir: ${evIlce ? evIlce + ' / ' : ''}${evSehir}` : 'Yaşadığınız Şehir: Belirlenmedi';
+  }
+
+  let mesafeKm = 0;
+  if (evSehir && city) {
+    const evKoord = ilIlceKoordinatGetir(evSehir, evIlce);
+    const yeniKoord = ilIlceKoordinatGetir(city, dist);
+    if (evKoord && yeniKoord) {
+      mesafeKm = Math.round(kusUcusuKmHesapla(evKoord.lat, evKoord.lon, yeniKoord.lat, yeniKoord.lon));
+    }
+  }
+
+  const otomatikSeferi = mesafeKm >= 90;
+  const manuelDurum = localStorage.getItem(SEFERI_MANUEL_KEY);
+  const seferiAktif = manuelDurum !== null ? (manuelDurum === 'true') : otomatikSeferi;
+
+  if (toggleSeferi) toggleSeferi.checked = seferiAktif;
+
+  if (banner) {
+    if (seferiAktif) {
+      banner.style.display = 'block';
+      if (mesafeBadge) {
+        mesafeBadge.textContent = mesafeKm > 0 ? `Evden ${mesafeKm} km uzakta` : 'Manuel Seferi';
+      }
+      if (aciklamaEl) {
+        aciklamaEl.textContent = '4 rekâtlık farzlar (Öğle, İkindi, Yatsı) 2 rekât kılınır. Yolculuk halinde sünnetler terk edilebilir.';
+      }
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+}
 
 const DINI_GUNLER_BILDIRIM = [
   { yil: 2026, ay: 0,  gun: 15, mesaj: 'Miraç Kandiliniz mübarek olsun.' },
@@ -122,10 +334,19 @@ async function widgetVerisiniGuncelle(city, dist, vakitler) {
     const hicri = typeof miladidenHicriye === 'function' ? miladidenHicriye(new Date()) : null;
     const hicriMetin = hicri ? `${hicri.gun} ${hicri.ay}` : '';
     const aktifMi = localStorage.getItem(SABIT_BILDIRIM_KEY) !== 'false';
+    const dndAktifMi = localStorage.getItem(DND_AKTIF_KEY) === 'true';
+    const dndGecikme = parseInt(localStorage.getItem(DND_GECIKME_KEY) || '5', 10);
+    const dndSure = parseInt(localStorage.getItem(DND_SURE_KEY) || '25', 10);
     const veri = JSON.stringify({
       konum: `${dist} / ${city}`,
       hicri: hicriMetin,
       sabitAktif: aktifMi,
+      dndAktif: dndAktifMi,
+      dndGecikme: dndGecikme,
+      dndSure: dndSure,
+      uykuKoruyucuAktif: localStorage.getItem(UYKU_KORUYUCU_KEY) === 'true',
+      uykuAlarmMod: localStorage.getItem(UYKU_MOD_KEY) || 'gunes_35',
+      cumaModAktif: localStorage.getItem(CUMA_MOD_KEY) !== 'false',
       imsak: vakitler.imsak,
       gunes: vakitler.gunes,
       ogle: vakitler.ogle,
@@ -287,6 +508,7 @@ function geriSayimBaslat(vakitler) {
     const next = sonrakiVakitBul(vakitler);
     const aktif = aktifVakitBul(vakitler);
     document.body.className = aktif;
+    ozelArkaPlanUygula(aktif);
     document.getElementById('hedefVakitAdi').textContent = `${next.name.toUpperCase()} EZANINA KALAN SÜRE`;
     const now = new Date();
     let target = new Date();
@@ -319,7 +541,9 @@ function yukle(city, dist) {
     const vakitler = getTimes(y, m, d, city, dist);
     if (!vakitler) throw new Error("Bu konum için veri bulunamadı.");
 
+    seferiDurumunuGuncelle(city, dist);
     const aktif = aktifVakitBul(vakitler);
+    cumaVeBayramDurumunuGuncelle(vakitler);
     renderHorizontalVakitler(vakitler, aktif);
     renderWeeklyTable(vakitler, city, dist);
     gununIcerikleriniYukle();
@@ -398,6 +622,7 @@ function setupMenuAndModals() {
       ilceSelect.onchange = (e) => {
         localStorage.setItem(SECILI_SEHIR_KEY, ilSelect.value);
         localStorage.setItem(SECILI_ILCE_KEY, e.target.value);
+        localStorage.removeItem(SEFERI_MANUEL_KEY);
         locationModal.classList.remove('open');
         yukle(ilSelect.value, e.target.value);
       };
@@ -425,6 +650,125 @@ function setupMenuAndModals() {
       if (il && ilce) yukle(il, ilce);
     });
   }
+  const toggleDnd = document.getElementById('toggleDnd');
+  const dndDetayAyarlar = document.getElementById('dndDetayAyarlar');
+  const dndGecikmeSelect = document.getElementById('dndGecikmeSelect');
+  const dndSureSelect = document.getElementById('dndSureSelect');
+
+  if (toggleDnd) {
+    const dndKayitli = localStorage.getItem(DND_AKTIF_KEY) === 'true';
+    toggleDnd.checked = dndKayitli;
+    if (dndDetayAyarlar) dndDetayAyarlar.style.display = dndKayitli ? 'flex' : 'none';
+    if (dndGecikmeSelect) dndGecikmeSelect.value = localStorage.getItem(DND_GECIKME_KEY) || '5';
+    if (dndSureSelect) dndSureSelect.value = localStorage.getItem(DND_SURE_KEY) || '25';
+
+    const dndYenile = () => {
+      const il = localStorage.getItem(SECILI_SEHIR_KEY);
+      const ilce = localStorage.getItem(SECILI_ILCE_KEY);
+      if (il && ilce) yukle(il, ilce);
+    };
+
+    toggleDnd.addEventListener('change', (e) => {
+      const acik = e.target.checked;
+      if (acik && window.AndroidDnd && typeof window.AndroidDnd.dndIzniVarMi === 'function') {
+        if (!window.AndroidDnd.dndIzniVarMi()) {
+          Swal.fire({
+            icon: 'info',
+            title: 'Rahatsız Etmeyin İzni Gerekli',
+            text: 'Namaz vakitlerinde telefonun otomatik sessize alınabilmesi için açılacak ekrandan Vakit Rehberim iznini aktif edin.',
+            confirmButtonText: 'İzin Ekranını Aç',
+            confirmButtonColor: '#0b3d2e'
+          }).then(() => {
+            window.AndroidDnd.dndIzinEkraniAc();
+          });
+        }
+      }
+      localStorage.setItem(DND_AKTIF_KEY, acik);
+      if (dndDetayAyarlar) dndDetayAyarlar.style.display = acik ? 'flex' : 'none';
+      dndYenile();
+    });
+
+    if (dndGecikmeSelect) {
+      dndGecikmeSelect.addEventListener('change', (e) => {
+        localStorage.setItem(DND_GECIKME_KEY, e.target.value);
+        dndYenile();
+      });
+    }
+
+    if (dndSureSelect) {
+      dndSureSelect.addEventListener('change', (e) => {
+        localStorage.setItem(DND_SURE_KEY, e.target.value);
+        dndYenile();
+      });
+    }
+  }
+
+  const toggleSeferiMod = document.getElementById('toggleSeferiMod');
+  const btnIkametgahYap = document.getElementById('btnIkametgahYap');
+
+  if (toggleSeferiMod) {
+    toggleSeferiMod.addEventListener('change', (e) => {
+      localStorage.setItem(SEFERI_MANUEL_KEY, e.target.checked);
+      const il = localStorage.getItem(SECILI_SEHIR_KEY);
+      const ilce = localStorage.getItem(SECILI_ILCE_KEY);
+      if (il && ilce) seferiDurumunuGuncelle(il, ilce);
+    });
+  }
+
+  if (btnIkametgahYap) {
+    btnIkametgahYap.addEventListener('click', () => {
+      const il = localStorage.getItem(SECILI_SEHIR_KEY);
+      const ilce = localStorage.getItem(SECILI_ILCE_KEY);
+      if (!il || !ilce) return;
+      localStorage.setItem(IKAMETGAH_SEHIR_KEY, il);
+      localStorage.setItem(IKAMETGAH_ILCE_KEY, ilce);
+      localStorage.removeItem(SEFERI_MANUEL_KEY);
+      seferiDurumunuGuncelle(il, ilce);
+      Swal.fire({ icon: 'success', title: 'Ana Şehir Kaydedildi', text: `${ilce} / ${il} yaşadığınız şehir olarak ayarlandı.`, timer: 1400, showConfirmButton: false });
+    });
+  }
+
+  const toggleCumaMod = document.getElementById('toggleCumaMod');
+  if (toggleCumaMod) {
+    toggleCumaMod.checked = localStorage.getItem(CUMA_MOD_KEY) !== 'false';
+    toggleCumaMod.addEventListener('change', (e) => {
+      localStorage.setItem(CUMA_MOD_KEY, e.target.checked);
+      const il = localStorage.getItem(SECILI_SEHIR_KEY);
+      const ilce = localStorage.getItem(SECILI_ILCE_KEY);
+      if (il && ilce) yukle(il, ilce);
+    });
+  }
+
+  const toggleUykuKoruyucu = document.getElementById('toggleUykuKoruyucu');
+  const uykuDetayAyarlar = document.getElementById('uykuDetayAyarlar');
+  const uykuAlarmModSelect = document.getElementById('uykuAlarmModSelect');
+
+  if (toggleUykuKoruyucu) {
+    const uykuKayitli = localStorage.getItem(UYKU_KORUYUCU_KEY) === 'true';
+    toggleUykuKoruyucu.checked = uykuKayitli;
+    if (uykuDetayAyarlar) uykuDetayAyarlar.style.display = uykuKayitli ? 'flex' : 'none';
+    if (uykuAlarmModSelect) uykuAlarmModSelect.value = localStorage.getItem(UYKU_MOD_KEY) || 'gunes_35';
+
+    const uykuYenile = () => {
+      const il = localStorage.getItem(SECILI_SEHIR_KEY);
+      const ilce = localStorage.getItem(SECILI_ILCE_KEY);
+      if (il && ilce) yukle(il, ilce);
+    };
+
+    toggleUykuKoruyucu.addEventListener('change', (e) => {
+      const acik = e.target.checked;
+      localStorage.setItem(UYKU_KORUYUCU_KEY, acik);
+      if (uykuDetayAyarlar) uykuDetayAyarlar.style.display = acik ? 'flex' : 'none';
+      uykuYenile();
+    });
+
+    if (uykuAlarmModSelect) {
+      uykuAlarmModSelect.addEventListener('change', (e) => {
+        localStorage.setItem(UYKU_MOD_KEY, e.target.value);
+        uykuYenile();
+      });
+    }
+  }
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -440,5 +784,83 @@ document.addEventListener('DOMContentLoaded', async () => {
     }, 500);
   } else {
     yukle(kayitliIl, kayitliIlce);
+  }
+});
+
+function ozelArkaPlanUygula(aktifVakit) {
+  const topSection = document.querySelector('.top-section');
+  if (!topSection) return;
+  const kayitliBg = localStorage.getItem('bg_vakit_' + aktifVakit);
+  if (kayitliBg) {
+    topSection.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.55)), url('${kayitliBg}')`;
+    topSection.style.backgroundSize = 'cover';
+    topSection.style.backgroundPosition = 'center';
+  } else {
+    topSection.style.backgroundImage = '';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const fileInput = document.getElementById('bgImageFileInput');
+  const boxes = document.querySelectorAll('.bg-img-box[data-vakit]');
+  const resetBtn = document.getElementById('resetBgImagesBtn');
+  let seciliVakitKey = null;
+
+  function onizlemeleriGuncelle() {
+    boxes.forEach(box => {
+      const vKey = box.getAttribute('data-vakit');
+      const dataUrl = localStorage.getItem('bg_vakit_' + vKey);
+      box.style.backgroundImage = dataUrl ? `url('${dataUrl}')` : '';
+    });
+  }
+
+  onizlemeleriGuncelle();
+
+  boxes.forEach(box => {
+    box.addEventListener('click', () => {
+      seciliVakitKey = box.getAttribute('data-vakit');
+      if (fileInput) fileInput.click();
+    });
+  });
+
+  if (fileInput) {
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file || !seciliVakitKey) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 800;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL('image/jpeg', 0.75);
+          try {
+            localStorage.setItem('bg_vakit_' + seciliVakitKey, compressed);
+            onizlemeleriGuncelle();
+            if (sonAktifVakit) ozelArkaPlanUygula(sonAktifVakit);
+            Swal.fire({ icon: 'success', title: 'Arka Plan Güncellendi', timer: 1200, showConfirmButton: false });
+          } catch (err) {
+            Swal.fire({ icon: 'error', title: 'Hafıza Dolu', text: 'Daha küçük boyutlu bir görsel seçin.' });
+          }
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+      fileInput.value = '';
+    });
+  }
+
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      ['imsak', 'gunes', 'ogle', 'ikindi', 'aksam', 'yatsi'].forEach(k => localStorage.removeItem('bg_vakit_' + k));
+      onizlemeleriGuncelle();
+      if (sonAktifVakit) ozelArkaPlanUygula(sonAktifVakit);
+      Swal.fire({ icon: 'success', title: 'Varsayılan Görünüme Dönüldü', timer: 1200, showConfirmButton: false });
+    });
   }
 });

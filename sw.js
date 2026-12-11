@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vakit-rehberim-v1.3.0-fix4';
+const CACHE_NAME = 'vakit-rehberim-v1.3.5';
 
 const ASSETS = [
   './',
@@ -6,6 +6,8 @@ const ASSETS = [
   './kible.html',
   './zikir.html',
   './kaza.html',
+  './hatim.html',
+  './aile.html',
   './esma.html',
   './ramazan.html',
   './dini_gunler.html',

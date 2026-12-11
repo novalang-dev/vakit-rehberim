@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Hatim Takip ve Hız Hesaplayıcı - Vakit Rehberim</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-512.png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    .bottom-nav, nav#tabs {
+      position: fixed !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+      height: 64px !important;
+      display: flex !important;
+      justify-content: space-around !important;
+      align-items: center !important;
+      background: rgba(11, 61, 46, 0.96) !important;
+      border-top: 1px solid rgba(255, 255, 255, 0.15) !important;
+      z-index: 9999 !important;
+    }
+    .hatim-card {
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid rgba(245, 176, 65, 0.35);
+      border-radius: 16px;
+      padding: 1rem;
+      margin-bottom: 0.9rem;
+    }
+    .hatim-hero {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(245, 176, 65, 0.18));
+      border: 1px solid rgba(245, 176, 65, 0.5);
+      text-align: center;
+    }
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: rgba(15, 23, 42, 0.8);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 0.7rem 0 0.4rem 0;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #f5b041);
+      transition: width 0.35s ease;
+    }
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 0.8rem;
+    }
+    .stat-box {
+      background: rgba(15, 23, 42, 0.65);
+      padding: 0.6rem 0.4rem;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .stat-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary-gold);
+    }
+    .stat-lbl {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .cam-btn {
+      width: 100%;
+      padding: 0.8rem;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #f5b041, #d97706);
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 0.7rem;
+    }
+    .page-ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 0.6rem;
+    }
+    .page-step-btn {
+      padding: 0.5rem 0.9rem;
+      border-radius: 10px;
+      border: 1px solid rgba(245, 176, 65, 0.45);
+      background: rgba(15, 23, 42, 0.8);
+      color: #f8fafc;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .page-input {
+      width: 90px;
+      text-align: center;
+      padding: 0.45rem;
+      border-radius: 10px;
+      border: 1px solid var(--primary-gold);
+      background: #0f172a;
+      color: var(--primary-gold);
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+    .form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 0.6rem;
+    }
+    .form-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+      color: #e2e8f0;
+    }
+    .form-select {
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid rgba(245, 176, 65, 0.45);
+      border-radius: 8px;
+      padding: 0.4rem 0.65rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .timer-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.7);
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      margin-top: 0.6rem;
+      border: 1px dashed rgba(56, 189, 248, 0.4);
+    }
+    .timer-btn {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .timer-btn.running {
+      background: #ef4444;
+    }
+  </style>
+</head>
+<body style="padding-bottom: 85px;">
+  <header class="top-section" style="padding-top: 1.2rem;">
+    <div class="header-nav">
+      <button class="icon-btn" onclick="window.location.href='index.html'"><i class="fa-solid fa-arrow-left"></i></button>
+      <span class="app-name">Hatim & Okuma Hızı</span>
+      <div style="width: 40px;"></div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- TAHMİNİ BİTİŞ KARTI -->
+    <div class="hatim-card hatim-hero">
+      <div style="font-size: 0.8rem; color: #cbd5e1;">Tahmini Hatim Bitiş Tarihi</div>
+      <div id="hatimBitisTarihi" style="font-size: 1.35rem; font-weight: 700; color: #4ade80; margin: 4px 0;">Hesaplanıyor...</div>
+      <div id="hatimOzetAciklama" style="font-size: 0.8rem; color: #e2e8f0;">Günde 15 dk okuyarak hesaplandı.</div>
+
+      <div class="progress-track">
+        <div id="hatimProgressBar" class="progress-fill"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:#94a3b8;">
+        <span id="hatimYuzdeText">%0 Tamamlandı</span>
+        <span id="hatimCuzText">1. Cüz</span>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-box">
+          <div class="stat-val" id="statKalanSayfa">604</div>
+          <div class="stat-lbl">Kalan Sayfa</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statGunlukSayfa">7.5</div>
+          <div class="stat-lbl">Günlük Sayfa</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statKalanGun">81</div>
+          <div class="stat-lbl">Kalan Gün</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- KALINAN SAYFA VE FOTOĞRAFLA SAYFA TANIMA -->
+    <div class="hatim-card">
+      <div style="font-weight:700; color:var(--primary-gold); font-size:0.95rem;">
+        <i class="fa-solid fa-book-quran"></i> Kaldığınız Sayfa (1 – 604)
+      </div>
+      <div class="page-ctrl-row">
+        <button class="page-step-btn" onclick="sayfaDegistir(-1)">−1</button>
+        <input type="number" id="mevcutSayfaInput" class="page-input" min="0" max="604" value="0" onchange="manuelSayfaGirildi()">
+        <button class="page-step-btn" onclick="sayfaDegistir(1)">+1 Okudum</button>
+      </div>
+
+      <input type="file" id="sayfaFotoInput" accept="image/*" capture="environment" style="display:none;">
+      <button class="cam-btn" onclick="document.getElementById('sayfaFotoInput').click()">
+        <i class="fa-solid fa-camera"></i> Sayfa Fotoğrafı Çek ve Otomatik İşaretle
+      </button>
+      <div id="ocrDurumMetni" style="font-size:0.75rem; color:#94a3b8; text-align:center; margin-top:6px;">
+        Mushaf sayfasının üst veya alt köşesindeki rakamı çekmeniz yeterlidir.
+      </div>
+    </div>
+
+    <!-- OKUMA HIZI VE GÜNLÜK SÜRE AYARLARI -->
+    <div class="hatim-card">
+      <div style="font-weight:700; color:#38bdf8; font-size:0.95rem;">
+        <i class="fa-solid fa-gauge-high"></i> Okuma Hızı ve Günlük Hedef
+      </div>
+
+      <div class="form-grid">
+        <div class="form-line">
+          <span>Mushaf toplam sayfa sayısı:</span>
+          <select id="toplamSayfaSelect" class="form-select" onchange="hatimAyarKaydet()">
+            <option value="600">600 Sayfa (Standart 20'lik)</option>
+            <option value="604" selected>604 Sayfa (Diyanet Hattı)</option>
+            <option value="605">605 Sayfa</option>
+            <option value="606">606 Sayfa</option>
+          </select>
+        </div>
+        <div class="form-line">
+          <span>Günde ayırdığınız süre:</span>
+          <select id="gunlukDakikaSelect" class="form-select" onchange="hatimAyarKaydet()">
+            <option value="5">Günde 5 dakika</option>
+            <option value="10">Günde 10 dakika</option>
+            <option value="15" selected>Günde 15 dakika</option>
+            <option value="20">Günde 20 dakika</option>
+            <option value="30">Günde 30 dakika</option>
+            <option value="45">Günde 45 dakika</option>
+            <option value="60">Günde 1 saat (60 dk)</option>
+          </select>
+        </div>
+
+        <div class="form-line">
+          <span>1 sayfa ortalama okuma süreniz:</span>
+          <select id="sayfaSaniyeSelect" class="form-select" onchange="hatimAyarKaydet()">
+            <option value="75">Hızlı (1 dk 15 sn)</option>
+            <option value="120" selected>Orta (2 dakika)</option>
+            <option value="150">Tane tane (2 dk 30 sn)</option>
+            <option value="180">Tecvidli / Yavaş (3 dk)</option>
+            <option value="240">Yeni Başlayan (4 dk)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- CANLI HIZ ÖLÇER -->
+      <div class="timer-box">
+        <div>
+          <div style="font-size:0.78rem; color:#cbd5e1;">Gerçek Hızını Ölç (1 Sayfa)</div>
+          <div id="kronometreText" style="font-size:1.1rem; font-weight:700; color:#38bdf8;">00:00</div>
+        </div>
+        <button id="kronometreBtn" class="timer-btn" onclick="kronometreToggle()">
+          <i class="fa-solid fa-play"></i> Ölçümü Başlat
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <nav id="tabs" class="bottom-nav">
+    <button onclick="window.location.href='index.html'"><i class="fa-solid fa-clock"></i><span>Vakitler</span></button>
+    <button onclick="window.location.href='kible.html'"><i class="fa-solid fa-compass"></i><span>Kıble</span></button>
+    <button onclick="window.location.href='zikir.html'"><i class="fa-solid fa-circle-dot"></i><span>Zikir</span></button>
+    <button onclick="window.location.href='ramazan.html'"><i class="fa-solid fa-moon"></i><span>Ramazan</span></button>
+  </nav>
+
+  <script>
+    const HATIM_TOPLAM_SAYFA_KEY = 'hatim_toplam_sayfa';
+    const HATIM_SAYFA_KEY = 'hatim_kalinan_sayfa';
+    function getToplamSayfa() {
+      return parseInt(localStorage.getItem(HATIM_TOPLAM_SAYFA_KEY) || '604', 10);
+    }
+    const HATIM_GUNLUK_DK_KEY = 'hatim_gunluk_dk';
+    const HATIM_SAYFA_SN_KEY = 'hatim_sayfa_sn';
+
+let kronoInterval = null;
+    let kronoSaniye = 0;
+
+    function hatimVeriYukle() {
+      const toplamSayfa = getToplamSayfa();
+      const sayfa = parseInt(localStorage.getItem(HATIM_SAYFA_KEY) || '0', 10);
+      const gunlukDk = localStorage.getItem(HATIM_GUNLUK_DK_KEY) || '15';
+      const sayfaSn = localStorage.getItem(HATIM_SAYFA_SN_KEY) || '120';
+
+      const toplamSelect = document.getElementById('toplamSayfaSelect');
+      if (toplamSelect) toplamSelect.value = String(toplamSayfa);
+
+      const input = document.getElementById('mevcutSayfaInput');
+      input.max = toplamSayfa;
+      input.value = sayfa;
+      document.getElementById('gunlukDakikaSelect').value = gunlukDk;
+
+      const snSelect = document.getElementById('sayfaSaniyeSelect');
+      if (![...snSelect.options].some(o => o.value === sayfaSn)) {
+        const opt = document.createElement('option');
+        opt.value = sayfaSn;
+        const dk = Math.floor(sayfaSn / 60);
+        const sn = sayfaSn % 60;
+        opt.textContent = `Ölçülen Hız (${dk} dk ${sn} sn)`;
+        snSelect.appendChild(opt);
+      }
+      snSelect.value = sayfaSn;
+      hatimHesapla();
+    }
+
+    function hatimAyarKaydet() {
+      const toplamSelect = document.getElementById('toplamSayfaSelect');
+      if (toplamSelect) localStorage.setItem(HATIM_TOPLAM_SAYFA_KEY, toplamSelect.value);
+      localStorage.setItem(HATIM_GUNLUK_DK_KEY, document.getElementById('gunlukDakikaSelect').value);
+      localStorage.setItem(HATIM_SAYFA_SN_KEY, document.getElementById('sayfaSaniyeSelect').value);
+      hatimHesapla();
+    }
+
+    function sayfaDegistir(fark) {
+      const input = document.getElementById('mevcutSayfaInput');
+      let yeni = Math.min(getToplamSayfa(), Math.max(0, (parseInt(input.value, 10) || 0) + fark));
+      input.value = yeni;
+      localStorage.setItem(HATIM_SAYFA_KEY, yeni);
+      hatimHesapla();
+    }
+
+    function manuelSayfaGirildi() {
+      const input = document.getElementById('mevcutSayfaInput');
+      let yeni = Math.min(getToplamSayfa(), Math.max(0, parseInt(input.value, 10) || 0));
+      input.value = yeni;
+      localStorage.setItem(HATIM_SAYFA_KEY, yeni);
+      hatimHesapla();
+    }
+
+    function hatimHesapla() {
+      const toplamSayfa = getToplamSayfa();
+      const okunan = parseInt(document.getElementById('mevcutSayfaInput').value, 10) || 0;
+      const gunlukDk = parseInt(document.getElementById('gunlukDakikaSelect').value, 10) || 15;
+      const sayfaSn = parseInt(document.getElementById('sayfaSaniyeSelect').value, 10) || 120;
+
+      const kalanSayfa = Math.max(0, toplamSayfa - okunan);
+      const yuzde = Math.min(100, Math.round((okunan / toplamSayfa) * 100));
+      const cuz = Math.min(30, Math.floor((okunan / toplamSayfa) * 30) + 1);
+
+      document.getElementById('hatimProgressBar').style.width = `${yuzde}%`;
+      document.getElementById('hatimYuzdeText').textContent = `%${yuzde} Tamamlandı (${okunan}/${toplamSayfa})`;
+      document.getElementById('hatimCuzText').textContent = `${cuz}. Cüz`;
+      document.getElementById('statKalanSayfa').textContent = kalanSayfa;
+
+      if (kalanSayfa === 0) {
+        document.getElementById('hatimBitisTarihi').textContent = 'Hatim Tamamlandı! 🎉';
+        document.getElementById('hatimOzetAciklama').textContent = 'Allah kabul etsin. Yeni hatim için sayfayı 0 yapabilirsiniz.';
+        document.getElementById('statGunlukSayfa').textContent = '0';
+        document.getElementById('statKalanGun').textContent = '0';
+        return;
+      }
+
+      const gunlukSayfa = (gunlukDk * 60) / sayfaSn;
+      const gerekenGun = Math.ceil(kalanSayfa / gunlukSayfa);
+
+      const bitis = new Date();
+      bitis.setDate(bitis.getDate() + gerekenGun);
+      const tarihStr = bitis.toLocaleDateString('tr-TR', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        weekday: 'long'
+      });
+
+      document.getElementById('hatimBitisTarihi').textContent = tarihStr;
+      document.getElementById('hatimOzetAciklama').textContent =
+        `Günde ${gunlukDk} dakika okuyarak bu tempoyla ${gerekenGun} gün sonra hatmi bitiriyorsunuz.`;
+      document.getElementById('statGunlukSayfa').textContent = gunlukSayfa.toFixed(1);
+      document.getElementById('statKalanGun').textContent = gerekenGun;
+    }
+
+    function kronometreToggle() {
+      const btn = document.getElementById('kronometreBtn');
+      const text = document.getElementById('kronometreText');
+
+      if (!kronoInterval) {
+        kronoSaniye = 0;
+        text.textContent = '00:00';
+        btn.classList.add('running');
+        btn.innerHTML = '<i class="fa-solid fa-stop"></i> Sayfa Bitti';
+        kronoInterval = setInterval(() => {
+          kronoSaniye++;
+          const mm = String(Math.floor(kronoSaniye / 60)).padStart(2, '0');
+          const ss = String(kronoSaniye % 60).padStart(2, '0');
+          text.textContent = `${mm}:${ss}`;
+        }, 1000);
+      } else {
+        clearInterval(kronoInterval);
+        kronoInterval = null;
+        btn.classList.remove('running');
+        btn.innerHTML = '<i class="fa-solid fa-play"></i> Ölçümü Başlat';
+
+        if (kronoSaniye >= 20) {
+          localStorage.setItem(HATIM_SAYFA_SN_KEY, String(kronoSaniye));
+          sayfaDegistir(1);
+          hatimVeriYukle();
+          Swal.fire({
+            icon: 'success',
+            title: 'Okuma Hızınız Kaydedildi',
+            text: `1 sayfayı ${Math.floor(kronoSaniye / 60)} dk ${kronoSaniye % 60} sn sürede okudunuz. Bitiş tarihiniz güncellendi!`,
+            confirmButtonColor: '#0b3d2e'
+          });
+        } else {
+          Swal.fire({
+            icon: 'info',
+            title: 'Süre Çok Kısa',
+            text: 'Gerçekçi hız ölçümü için en az 1 tam sayfa okuyup durdurun.',
+            timer: 2000,
+            showConfirmButton: false
+          });
+        }
+      }
+    }
+
+    // FOTOĞRAFTAN SAYFA NUMARASI TANIMA (OCR)
+    document.getElementById('sayfaFotoInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const durumEl = document.getElementById('ocrDurumMetni');
+      durumEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Fotoğraf işleniyor, sayfa numarası taranıyor...';
+
+      Swal.fire({
+        title: 'Sayfa Numarası Taranıyor...',
+        text: 'Fotoğraftaki Mushaf sayfa numarası okunuyor, lütfen bekleyin.',
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading()
+      });
+
+      try {
+        // Görseli gri tonlama ve yüksek kontrasta çevir (rakam tanıma doğruluğunu artırır)
+        const dataUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              const maxW = 1000;
+              const scale = Math.min(1.5, maxW / img.width);
+              canvas.width = img.width * scale;
+              canvas.height = img.height * scale;
+              const ctx = canvas.getContext('2d');
+              ctx.filter = 'grayscale(100%) contrast(160%)';
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL('image/jpeg', 0.9));
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+
+        const result = await Tesseract.recognize(dataUrl, 'eng+ara', {
+          tessedit_char_whitelist: '0123456789٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'
+        });
+
+        const hamMetin = (result && result.data && result.data.text) ? result.data.text : '';
+        // Doğu Arapça (٠-٩) ve Farsça (۰-۹) rakamları standart Latin (0-9) rakamlara çevir
+        const temizMetin = hamMetin
+          .replace(/[٠-٩]/g, d => '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)])
+          .replace(/[۰-۹]/g, d => '0123456789'['۰۱۲۳۴۵۶۷۸۹'.indexOf(d)]);
+
+        // 1 ile 604 arasındaki sayıları bul
+        const eslesenSayilar = (temizMetin.match(/\d{1,3}/g) || [])
+          .map(n => parseInt(n, 10))
+          .filter(n => n >= 1 && n <= getToplamSayfa());
+
+        if (eslesenSayilar.length > 0) {
+          // En olası sayfa numarasını al
+          const bulunanSayfa = eslesenSayilar[0];
+          document.getElementById('mevcutSayfaInput').value = bulunanSayfa;
+          manuelSayfaGirildi();
+          durumEl.innerHTML = `<span style="color:#4ade80;"><i class="fa-solid fa-check-circle"></i> ${bulunanSayfa}. sayfa tanındı ve kaydedildi!</span>`;
+          Swal.fire({
+            icon: 'success',
+            title: `${bulunanSayfa}. Sayfa İşaretlendi!`,
+            text: `Kaldığınız yer ${bulunanSayfa}. sayfa (${Math.min(30, Math.floor(bulunanSayfa / 20) + 1)}. Cüz) olarak güncellendi.`,
+            confirmButtonColor: '#0b3d2e'
+          });
+        } else {
+          durumEl.textContent = 'Sayfa numarası net okunamadı, elle girebilir veya tekrar çekebilirsiniz.';
+          Swal.fire({
+            icon: 'warning',
+            title: 'Numara Net Okunamadı',
+            text: 'Lütfen yalnızca sayfa numarasının olduğu köşeyi yakından ve aydınlık çekin veya yukarıdaki kutuya elle yazın.',
+            confirmButtonColor: '#0b3d2e'
+          });
+        }
+      } catch (err) {
+        durumEl.textContent = 'Fotoğraf tarama sırasında bir hata oluştu.';
+        Swal.fire({
+          icon: 'error',
+          title: 'Tarama Hatası',
+          text: 'Sayfa numarasını yukarıdaki kutucuktan elle girebilirsiniz.',
+          confirmButtonColor: '#0b3d2e'
+        });
+      }
+      e.target.value = '';
+    });
+
+    hatimVeriYukle();
+  </script>
+</body>
+</html>

@@ -79,13 +79,15 @@
     <ul class="side-menu-list">
       <li onclick="window.location.href='esma.html'"><div class="menu-icon"><i class="fa-solid fa-star-and-crescent"></i></div> Esmaül Hüsna</li>
       <li onclick="window.location.href='kaza.html'"><div class="menu-icon"><i class="fa-solid fa-list-check"></i></div> Kaza Namazları</li>
+      <li onclick="window.location.href='hatim.html'"><div class="menu-icon"><i class="fa-solid fa-book-quran"></i></div> Hatim & Okuma Hızı</li>
+      <li onclick="window.location.href='aile.html'"><div class="menu-icon"><i class="fa-solid fa-users"></i></div> Aile & Grup Hatim</li>
       <li id="menuAyarlar"><div class="menu-icon"><i class="fa-solid fa-sliders"></i></div> Ayarlar</li>
       <li id="menuCamiler" onclick="window.open('geo:0,0?q=cami', '_blank')"><div class="menu-icon"><i class="fa-solid fa-mosque"></i></div> Yakındaki Camiler</li>
       <li id="menuKible" onclick="window.location.href='kible.html'"><div class="menu-icon"><i class="fa-solid fa-compass"></i></div> Kıble Pusulası</li>
       <li id="menuDiniGunler" onclick="window.location.href='dini_gunler.html'"><div class="menu-icon"><i class="fa-solid fa-calendar-days"></i></div> Dini Günler</li>
       <li id="menuGeriBildirim"><div class="menu-icon"><i class="fa-solid fa-comment-dots"></i></div> Geri Bildirim</li>
     </ul>
-    <div class="side-menu-footer"><span>v1.3.1</span></div>
+    <div class="side-menu-footer"><span>v1.3.5</span></div>
   </div>
   <div id="menuOverlay" class="menu-overlay"></div>
 
@@ -106,17 +108,88 @@
       </div>
       <div class="setting-card">
         <div class="setting-row">
+          <strong>Namazda Otomatik Sessize Al</strong>
+          <label class="switch"><input type="checkbox" id="toggleDnd"><span class="slider round"></span></label>
+        </div>
+        <p class="setting-desc">Vakit girdiğinde telefonu otomatik sessize alır, namaz bitiminde eski haline döndürür.</p>
+        <div id="dndDetayAyarlar" style="display:none; margin-top:12px; padding-top:10px; border-top:1px solid rgba(148,163,184,0.2); gap:8px; flex-direction:column;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.85rem; color:#475569;">Ezandan kaç dk sonra:</span>
+            <select id="dndGecikmeSelect" style="padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.85rem;">
+              <option value="0">Tam vaktinde (0 dk)</option>
+              <option value="5" selected>5 dk sonra</option>
+              <option value="10">10 dk sonra</option>
+              <option value="15">15 dk sonra</option>
+            </select>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+            <span style="font-size:0.85rem; color:#475569;">Sessizde kalma süresi:</span>
+            <select id="dndSureSelect" style="padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.85rem;">
+              <option value="15">15 dakika</option>
+              <option value="25" selected>25 dakika</option>
+              <option value="35">35 dakika</option>
+              <option value="45">45 dakika</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="setting-card">
+        <div class="setting-row">
+          <strong>Seferi (Yolcu) Modu (GPS'siz)</strong>
+          <label class="switch"><input type="checkbox" id="toggleSeferiMod"><span class="slider round"></span></label>
+        </div>
+        <p class="setting-desc">Yaşadığınız şehirden 90 km veya daha uzak bir il/ilçe seçtiğinizde otomatik açılır. Farzların 2 rekât kılınacağını hatırlatır.</p>
+        <div style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(148,163,184,0.2); display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span id="ikametgahBilgiText" style="font-size:0.82rem; color:#475569;">Yaşadığınız Şehir: Belirlenmedi</span>
+          <button type="button" id="btnIkametgahYap" style="padding:5px 10px; border-radius:8px; border:none; background:#0b3d2e; color:#fff; font-size:0.78rem; font-weight:600; cursor:pointer; white-space:nowrap;">Burayı Ana Şehir Yap</button>
+        </div>
+      </div>
+
+        <div class="setting-card">
+        <div class="setting-row">
+          <strong>Cuma & Bayram Modu (Hutbe & Sessizlik)</strong>
+          <label class="switch"><input type="checkbox" id="toggleCumaMod" checked><span class="slider round"></span></label>
+        </div>
+        <p class="setting-desc">Cuma günleri güncel Diyanet hutbe özetini ve PDF'ini gösterir; DND açıksa Cuma namazında ezandan 15 dk önce telefonu sessize alır.</p>
+      </div>
+
+
+      <div class="setting-card">
+        <div class="setting-row">
+          <strong>Sabah Namazı Uyku Koruyucusu</strong>
+          <label class="switch"><input type="checkbox" id="toggleUykuKoruyucu"><span class="slider round"></span></label>
+        </div>
+        <p class="setting-desc">Gece 00:00 - 04:30 arası ekran kilitli kalırsa uyuyakaldığınızı anlar ve sabah namazı için yedek alarm kurar.</p>
+        <div id="uykuDetayAyarlar" style="display:none; margin-top:10px; padding-top:10px; border-top:1px solid rgba(148,163,184,0.2); justify-content:space-between; align-items:center;">
+          <span style="font-size:0.85rem; color:#475569;">Yedek alarm zamanı:</span>
+          <select id="uykuAlarmModSelect" style="padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.85rem;">
+            <option value="gunes_35" selected>Güneşten 35 dk önce</option>
+            <option value="imsak_20">İmsaktan 20 dk önce</option>
+          </select>
+        </div>
+      </div>
+      <div class="setting-card">
+        <div class="setting-row">
           <strong>Haftalık Görünüm</strong>
           <label class="switch"><input type="checkbox" id="toggleWeekly" checked><span class="slider round"></span></label>
         </div>
         <p class="setting-desc">Ana ekrandaki haftalık namaz vakitlerini göster/gizle.</p>
       </div>
       <div class="setting-card">
-        <strong>Arka Plan Resimleri</strong>
-        <p class="setting-desc">Her vakit için arka plan resmini değiştirebilirsiniz.</p>
-        <div class="bg-images-preview">
-          <div class="bg-img-box"><span>İmsak</span></div>
-          <div class="bg-img-box"><span>Güneş</span></div>
+        <div class="setting-row">
+          <strong>Arka Plan Resimleri</strong>
+          <button id="resetBgImagesBtn" style="background:#ef4444; color:#fff; border:none; padding:4px 10px; border-radius:6px; font-size:0.75rem; cursor:pointer;">Sıfırla</button>
+        </div>
+        <p class="setting-desc">Her vakit kutusuna dokunarak galeriden özel arka plan resmi seçebilirsiniz.</p>
+        <input type="file" id="bgImageFileInput" accept="image/*" style="display:none;">
+        <div class="bg-images-preview" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:10px;">
+          <div class="bg-img-box" data-vakit="imsak" style="cursor:pointer; min-height:68px; background-size:cover; background-position:center; position:relative; border-radius:10px; overflow:hidden; display:flex; align-items:flex-end; justify-content:center; padding:6px;"><span style="background:rgba(0,0,0,0.6); color:#fff; padding:2px 8px; border-radius:6px; font-size:0.75rem;">İmsak</span></div>
+          <div class="bg-img-box" data-vakit="gunes" style="cursor:pointer; min-height:68px; background-size:cover; background-position:center; position:relative; border-radius:10px; overflow:hidden; display:flex; align-items:flex-end; justify-content:center; padding:6px;"><span style="background:rgba(0,0,0,0.6); color:#fff; padding:2px 8px; border-radius:6px; font-size:0.75rem;">Güneş</span></div>
+          <div class="bg-img-box" data-vakit="ogle" style="cursor:pointer; min-height:68px; background-size:cover; background-position:center; position:relative; border-radius:10px; overflow:hidden; display:flex; align-items:flex-end; justify-content:center; padding:6px;"><span style="background:rgba(0,0,0,0.6); color:#fff; padding:2px 8px; border-radius:6px; font-size:0.75rem;">Öğle</span></div>
+          <div class="bg-img-box" data-vakit="ikindi" style="cursor:pointer; min-height:68px; background-size:cover; background-position:center; position:relative; border-radius:10px; overflow:hidden; display:flex; align-items:flex-end; justify-content:center; padding:6px;"><span style="background:rgba(0,0,0,0.6); color:#fff; padding:2px 8px; border-radius:6px; font-size:0.75rem;">İkindi</span></div>
+          <div class="bg-img-box" data-vakit="aksam" style="cursor:pointer; min-height:68px; background-size:cover; background-position:center; position:relative; border-radius:10px; overflow:hidden; display:flex; align-items:flex-end; justify-content:center; padding:6px;"><span style="background:rgba(0,0,0,0.6); color:#fff; padding:2px 8px; border-radius:6px; font-size:0.75rem;">Akşam</span></div>
+          <div class="bg-img-box" data-vakit="yatsi" style="cursor:pointer; min-height:68px; background-size:cover; background-position:center; position:relative; border-radius:10px; overflow:hidden; display:flex; align-items:flex-end; justify-content:center; padding:6px;"><span style="background:rgba(0,0,0,0.6); color:#fff; padding:2px 8px; border-radius:6px; font-size:0.75rem;">Yatsı</span></div>
         </div>
       </div>
     </div>
@@ -172,8 +245,29 @@
   <!-- YATAY VAKİT MENÜSÜ -->
   <section class="horizontal-menu" id="horizontalVakitler"></section>
 
+  <div id="seferiBanner" style="display:none; margin:0.6rem 12px; padding:0.65rem 0.9rem; border-radius:12px; background:rgba(245, 176, 65, 0.16); border:1px solid rgba(245, 176, 65, 0.45); color:#fef3c7; font-size:0.83rem; line-height:1.4; text-align:left;">
+    <div style="display:flex; justify-content:space-between; align-items:center; font-weight:700; color:#fbbf24; margin-bottom:2px;">
+      <span><i class="fa-solid fa-suitcase-rolling"></i> Seferi (Yolcu) Modu Aktif</span>
+      <span id="seferiMesafeBadge" style="background:rgba(15,23,42,0.65); padding:2px 7px; border-radius:8px; font-size:0.75rem;">-- km</span>
+    </div>
+    <div id="seferiAciklamaMetni">4 rekâtlık farzlar (Öğle, İkindi, Yatsı) 2 rekât kılınır. Yolculuk halinde sünnetler terk edilebilir.</div>
+  </div>
+
   <!-- ORTA KISIM -->
   <main class="main-content">
+    <div id="cumaBayramBanner" style="display:none; margin:0 0 0.9rem 0; padding:0.95rem 1rem; border-radius:14px; background:linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(245, 176, 65, 0.16)); border:1px solid rgba(52, 211, 153, 0.45); color:#f8fafc; text-align:left; box-shadow:0 6px 20px rgba(0,0,0,0.25);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <span id="cumaBayramBaslik" style="font-weight:700; font-size:0.95rem; color:#6ee7b7;"><i class="fa-solid fa-mosque"></i> Hayırlı Cumalar</span>
+        <span id="cumaBayramSaatBadge" style="background:rgba(15,23,42,0.75); color:#fbbf24; padding:3px 8px; border-radius:8px; font-size:0.76rem; font-weight:700;">--:--</span>
+      </div>
+      <div id="cumaBayramOzet" style="font-size:0.83rem; color:#e2e8f0; line-height:1.45; margin-bottom:8px;"></div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; font-size:0.75rem; color:#cbd5e1;">
+        <span style="background:rgba(15,23,42,0.55); padding:3px 8px; border-radius:6px;"><i class="fa-solid fa-book-quran" style="color:#fbbf24;"></i> Kehf Suresi</span>
+        <span style="background:rgba(15,23,42,0.55); padding:3px 8px; border-radius:6px;"><i class="fa-solid fa-heart" style="color:#f87171;"></i> Bol Salavat</span>
+        <span style="background:rgba(15,23,42,0.55); padding:3px 8px; border-radius:6px;"><i class="fa-solid fa-volume-xmark" style="color:#38bdf8;"></i> Hutbede Sessizlik</span>
+      </div>
+    </div>
+
     <div class="weekly-table-container" id="weeklyTableContainer">
       <table class="weekly-table">
         <thead><tr><th></th><th>İmsak</th><th>Güneş</th><th>Öğle</th><th>İkindi</th><th>Akşam</th><th>Yatsı</th></tr></thead>
