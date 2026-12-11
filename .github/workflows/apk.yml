@@ -225,6 +225,7 @@ jobs:
               }
           }
           EOF
+
           cat << 'EOF' > android/app/src/main/java/com/novalang/vakitrehberim/DndReceiver.java
           package com.novalang.vakitrehberim;
 
@@ -288,6 +289,7 @@ jobs:
               }
           }
           EOF
+
           cat << 'EOF' > android/app/src/main/java/com/novalang/vakitrehberim/SabahAlarmReceiver.java
           package com.novalang.vakitrehberim;
 
@@ -403,7 +405,6 @@ jobs:
                       PendingIntent alarmPi = PendingIntent.getBroadcast(context, 7790, alarmIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
                       if (Intent.ACTION_USER_PRESENT.equals(action)) {
-                          // Kullanıcı telefonu kendi açtıysa yedek alarmı iptal et
                           am.cancel(alarmPi);
                           return;
                       }
@@ -414,9 +415,8 @@ jobs:
                           int dakika = simdiCal.get(Calendar.MINUTE);
                           int toplamDk = saat * 60 + dakika;
 
-                          // Sadece gece 00:00 ile 04:30 arası ekran kapandığında devreye gir
                           if (toplamDk >= 0 && toplamDk <= 270) {
-                              String mod = obj.optString("uykuAlarmMod", "gunes_35"); // "imsak_20" veya "gunes_35"
+                              String mod = obj.optString("uykuAlarmMod", "gunes_35");
                               long hedefMillis = -1;
 
                               if ("imsak_20".equals(mod)) {
@@ -456,7 +456,7 @@ jobs:
           public class VakitSoruReceiver extends BroadcastReceiver {
               @Override
               public void onReceive(Context context, Intent intent) {
-                  String tip = intent.getStringExtra("tip"); // "soru" veya "motivasyon"
+                  String tip = intent.getStringExtra("tip");
                   String girenVakit = intent.getStringExtra("girenVakit");
                   String oncekiVakitAd = intent.getStringExtra("oncekiVakitAd");
                   String oncekiKazaKey = intent.getStringExtra("oncekiKazaKey");
@@ -608,7 +608,7 @@ jobs:
                       Intent motiveIntent = new Intent(context, VakitSoruReceiver.class);
                       motiveIntent.putExtra("tip", "motivasyon");
                       PendingIntent motivePi = PendingIntent.getBroadcast(context, 7782, motiveIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                      long motiveMillis = hedefMillis + 1800000L; // Vakitten 30 dakika sonra
+                      long motiveMillis = hedefMillis + 1800000L;
 
                       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                           am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, sonrakiDakika, pi);
@@ -624,7 +624,9 @@ jobs:
                           if (!"Güneş".equals(hedefIsim)) {
                               am.setExact(AlarmManager.RTC_WAKEUP, motiveMillis, motivePi);
                           }
-                      }                      SharedPreferences prefs = context.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE);
+                      }
+
+                      SharedPreferences prefs = context.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE);
                       String rawData = prefs.getString("vakit_widget_data", null);
                       if (rawData != null && !"Güneş".equals(hedefIsim)) {
                           org.json.JSONObject obj = new org.json.JSONObject(rawData);
@@ -636,7 +638,7 @@ jobs:
                               boolean bugunCuma = (java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.FRIDAY);
 
                               if (cumaMod && bugunCuma && "Öğle".equals(hedefIsim)) {
-                                  gecikmeDk = -15; // Cuma namazı için ezandan 15 dk önce (sela/hutbe başı) sessize al
+                                  gecikmeDk = -15;
                                   sureDk = 45;
                               }
 
@@ -1020,7 +1022,7 @@ jobs:
           }
           EOF
           chmod +x gradlew
-          ./gradlew assembleRelease --init-script init.gradle --max-workers=2
+          ./gradlew assembleRelease --init-script init.gradle --max-workers=2 \
             -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/vakit-release.jks" \
             -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
