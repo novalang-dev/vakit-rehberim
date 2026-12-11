@@ -67,6 +67,25 @@ Depoyu GitHub Pages üzerinden yayınlayabilir veya herhangi bir statik sunucuda
 
 ---
 
+## Sıradaki Eklenecekler (v1.3.5)
+
+* **Kaza Namazı "Otomatik Planlayıcı" (Takvimli Borç Bitirici):** Sıradan `+ / -` sayacı yerine, **"Günde 2 vakit kaza kılsam toplam borcum hangi tarihte bitiyor?"** sorusunu hesaplayan ve her vakit namazından sonra **"Şimdi 1 kaza kılarsan bitiş tarihin 1 gün öne çekiliyor"** diye motive eden dinamik planlayıcı.
+
+* **Cuma & Bayram Modu (Otomatik Hutbe Özeti ve Saat Hatırlatıcı):** Cuma günleri sabah saatinde o haftanın **Diyanet Cuma Hutbesi özetini** otomatik çeken ve camiye gidiş saatine **30 dakika kala** telefonun sesini otomatik kısan akıllı mod.
+
+* **Aile / Grup Vakit & Hatim Takibi (Kodu Paylaş, Birlikte Takip Et):** Sunucu veya üyelik istemeden sadece **4 haneli bir oda koduyla** aile bireylerinin veya arkadaş grubunun cüz/hatim paylaşımı yapabildiği ve birbirine vakit hatırlatması gönderebildiği hafif bağlantı sistemi.
+
+* **Yolcu (Seferi) Modu Otomatiği:** Kullanıcı bulunduğu şehirden **90 km uzaklaştığını GPS'ten anladığı an** otomatik olarak **"Şu an Seferi (Yolcu) sınırındasınız — 4 rekatlık farzları 2 rekat kılabilirsiniz"** uyarısı çıkaran ve vakitleri otomatik yeni konuma göre güncelleyen akıllı yolculuk modu.
+
+* **Namaz Vaktinde Otomatik Sessize Alma (DND / Rahatsız Etmeyin):** Vakit girdiğinde veya ezan okunduktan **5 dakika sonra** telefonu otomatik sessize/titreşime alıp **20–30 dakika sonra** eski haline döndüren; camide veya evde telefon çalması derdini tamamen bitiren ve kullanıcıların en çok aradığı özellik.
+
+* **Kıble + Güneş & Ay Hizası (Pusula Sensörü Bozuk Telefonlar İçin):** Eski veya pusula sensörü şaşan telefonlarda manyetik pusula yerine o anki saat ve konuma göre **güneşin veya ayın gökyüzündeki gerçek konumunu** ekranda gösterip **"Güneşi şu çizgiye hizalarsan tam Kâbe'ye dönmüş olursun"** diyen sıfır hatalı kıble bulucu.
+
+* **Kur'an Okuma Hızı ve Hatim Bitiş Hesaplayıcı (Fotoğrafla Sayfa Tanıma):** Kullanıcının günlük ayırdığı dakikayı (örneğin günde 10 dakika) ve ortalama okuma hızını baz alarak **"Bu tempoyla Kur'an'ı X gün sonra, tam şu tarihte bitiriyorsun"** diyen hafif okuyucu/takipçi. Kullanıcılar kaldıkları yerin **fotoğrafını çektiğinde** uygulama sayfayı otomatik tanıyıp kaldığı yeri kendisi işaretler.
+
+* **Otomatik Uyku & Sabah Namazı Uyandırma Koruyucusu:** Gece yatmadan önce alarm kurmayı unutanlar için, telefon gece belirli bir saatten sonra (örneğin **00:00'dan sonra**) hareketsiz kaldığında kullanıcının uyuduğunu anlayıp **imsaktan 20 dakika öncesine** otomatik yedek alarm kuran akıllı uyku koruyucusu.
+
+
 ## 📄 Lisans
 
 Bu proje **NovaLang (`novalang-dev`)** tarafından açık kaynak olarak geliştirilmiştir.
