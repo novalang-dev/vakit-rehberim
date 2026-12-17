@@ -1,6 +1,6 @@
 {
     "version": "1.3.5",
-    "minApkVersion": "1.3.5",
+    "minApkVersion": "1.3.6",
     "apkUrl": "https://github.com/novalang-dev/vakit-rehberim/releases/latest/download/Vakit-Rehberim-v1.3.5.apk",
     "note": "Yeni özellikler ve performans iyileştirmeleri eklendi."
   }
