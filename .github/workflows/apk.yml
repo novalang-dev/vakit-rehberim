@@ -8,6 +8,7 @@ on:
       - 'gizlilik.html'
       - 'README.md'
       - '*.md'
+      - 'version.json'
 
 permissions:
   contents: write
@@ -34,7 +35,7 @@ jobs:
       - name: Web Dosyalarını www Klasörüne Hazırla
         run: |
           mkdir -p www
-          cp -r *.html css js assets icons manifest.json sw.js www/ 2>/dev/null || true
+          cp -r *.html css js assets icons manifest.json sw.js version.json www/ 2>/dev/null || true
 
       - name: Capacitor Paketlerini Kur ve Android Projesini Oluştur
         run: |
@@ -58,9 +59,10 @@ jobs:
           <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\
           <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />\
           <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />\
-          <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />' $MANIFEST
+          <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />\
+          <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />' $MANIFEST
 
-      - name: Widget, Özel Satır Düzenli Sabit Bildirim ve Kaza Sistemini Ekle
+      - name: Widget, Özel Satır Düzenli Sabit Bildirim, Kaza Sistemi ve OTA Güncelleyiciyi Ekle
         run: |
           mkdir -p android/app/src/main/res/drawable android/app/src/main/res/layout android/app/src/main/res/xml android/app/src/main/java/com/novalang/vakitrehberim
 
@@ -185,6 +187,13 @@ jobs:
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
               android:minWidth="290dp" android:minHeight="125dp" android:updatePeriodMillis="1800000"
               android:initialLayout="@layout/vakit_widget" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen" />
+          EOF
+
+          cat << 'EOF' > android/app/src/main/res/xml/file_paths.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <paths xmlns:android="http://schemas.android.com/apk/res/android">
+              <external-files-path name="apk_downloads" path="Download/" />
+          </paths>
           EOF
 
           cat << 'EOF' > android/app/src/main/java/com/novalang/vakitrehberim/KazaActionReceiver.java
@@ -912,21 +921,54 @@ jobs:
             cat << 'EOF' > "$MAIN_ACT"
           package com.novalang.vakitrehberim;
 
-          import android.content.Intent;
-          import android.os.Build;
+          import android.app.DownloadManager;
           import android.app.NotificationManager;
+          import android.content.BroadcastReceiver;
           import android.content.Context;
+          import android.content.Intent;
+          import android.content.IntentFilter;
+          import android.net.Uri;
+          import android.os.Build;
           import android.os.Bundle;
+          import android.os.Environment;
           import android.provider.Settings;
           import android.webkit.JavascriptInterface;
+          import android.widget.Toast;
+          import androidx.core.content.FileProvider;
           import com.getcapacitor.BridgeActivity;
+          import java.io.File;
 
           public class MainActivity extends BridgeActivity {
+              private long aktifIndirmeId = -1L;
+              private String aktifDosyaAdi = "";
+              private BroadcastReceiver indirmeAlici;
+
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
                   servisiBaslat();
+
+                  indirmeAlici = new BroadcastReceiver() {
+                      @Override
+                      public void onReceive(Context context, Intent intent) {
+                          long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L);
+                          if (id == aktifIndirmeId) {
+                              apkKurulumuBaslat(aktifDosyaAdi);
+                          }
+                      }
+                  };
+
                   try {
+                      IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                          registerReceiver(indirmeAlici, filter, Context.RECEIVER_EXPORTED);
+                      } else {
+                          registerReceiver(indirmeAlici, filter);
+                      }
+                  } catch (Exception ignored) {}
+
+                  try {
+                      // Mevcut DND Köprüsü
                       this.bridge.getWebView().addJavascriptInterface(new Object() {
                           @JavascriptInterface
                           public boolean dndIzniVarMi() {
@@ -946,13 +988,80 @@ jobs:
                               }
                           }
                       }, "AndroidDnd");
+
+                      // Native APK Güncelleyici Köprüsü (DownloadManager + FileProvider)
+                      this.bridge.getWebView().addJavascriptInterface(new Object() {
+                          @JavascriptInterface
+                          public void apkIndirVeKur(String url, String versiyon) {
+                              runOnUiThread(() -> {
+                                  try {
+                                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
+                                          Toast.makeText(MainActivity.this, "Lütfen 'Bu kaynaktan izin ver' seçeneğini açıp tekrar deneyin.", Toast.LENGTH_LONG).show();
+                                          Intent permIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                                          permIntent.setData(Uri.parse("package:" + getPackageName()));
+                                          permIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                          startActivity(permIntent);
+                                          return;
+                                      }
+
+                                      aktifDosyaAdi = "Vakit-Rehberim-v" + versiyon + ".apk";
+                                      File eskiDosya = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), aktifDosyaAdi);
+                                      if (eskiDosya.exists()) eskiDosya.delete();
+
+                                      DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+                                      req.setTitle("Vakit Rehberim v" + versiyon);
+                                      req.setDescription("Güncelleme indiriliyor...");
+                                      req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                                      req.setDestinationInExternalFilesDir(MainActivity.this, Environment.DIRECTORY_DOWNLOADS, aktifDosyaAdi);
+
+                                      DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+                                      if (dm != null) {
+                                          aktifIndirmeId = dm.enqueue(req);
+                                          Toast.makeText(MainActivity.this, "Güncelleme arka planda indiriliyor...", Toast.LENGTH_SHORT).show();
+                                      }
+                                  } catch (Exception e) {
+                                      Toast.makeText(MainActivity.this, "İndirme başlatılamadı.", Toast.LENGTH_SHORT).show();
+                                  }
+                              });
+                          }
+                      }, "AndroidUpdater");
                   } catch (Exception ignored) {}
+              }
+
+              private void apkKurulumuBaslat(String dosyaAdi) {
+                  try {
+                      File apkFile = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), dosyaAdi);
+                      if (!apkFile.exists()) return;
+
+                      Uri apkUri;
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                          apkUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", apkFile);
+                      } else {
+                          apkUri = Uri.fromFile(apkFile);
+                      }
+
+                      Intent install = new Intent(Intent.ACTION_VIEW);
+                      install.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                      install.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                      install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                      startActivity(install);
+                  } catch (Exception e) {
+                      Toast.makeText(this, "Kurulum penceresi açılamadı.", Toast.LENGTH_SHORT).show();
+                  }
               }
 
               @Override
               public void onResume() {
                   super.onResume();
                   servisiBaslat();
+              }
+
+              @Override
+              public void onDestroy() {
+                  try {
+                      if (indirmeAlici != null) unregisterReceiver(indirmeAlici);
+                  } catch (Exception ignored) {}
+                  super.onDestroy();
               }
 
               public void servisiBaslat() {
@@ -980,7 +1089,10 @@ jobs:
                   <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\
               </intent-filter>\
               <meta-data android:name="android.appwidget.provider" android:resource="@xml/vakit_widget_info" />\
-          </receiver>' android/app/src/main/AndroidManifest.xml
+          </receiver>\
+          <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true">\
+              <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />\
+          </provider>' android/app/src/main/AndroidManifest.xml
 
       - name: Capacitor Logosunu Temizle ve Kendi Logonu Bas
         run: |

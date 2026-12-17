@@ -11,9 +11,11 @@ const ASSETS = [
   './esma.html',
   './ramazan.html',
   './dini_gunler.html',
+  './gizlilik.html',
   './manifest.json',
   './css/style.css',
   './js/app.js',
+  './js/ota.js',
   './js/db.js',
   './js/motor.js',
   './js/icerikler.js',
@@ -55,6 +57,15 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
 
+  // version.json her zaman internetten (cache'siz) alınmalı
+  const url = new URL(e.request.url);
+  if (url.pathname.endsWith('version.json')) {
+    e.respondWith(
+      fetch(e.request, { cache: 'no-store' }).catch(() => caches.match(e.request))
+    );
+    return;
+  }
+
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then((cachedResponse) => {
       if (cachedResponse) return cachedResponse;
@@ -74,4 +85,24 @@ self.addEventListener('fetch', (e) => {
         });
     })
   );
+});
+
+// ota.js'ten "yeni sürüm indir" komutu gelirse önbelleği tazele
+self.addEventListener('message', async (e) => {
+  if (e.data && e.data.type === 'FORCE_OTA_UPDATE') {
+    const keys = await caches.keys();
+    await Promise.all(keys.map((k) => caches.delete(k)));
+
+    const cache = await caches.open(CACHE_NAME);
+    for (const asset of ASSETS) {
+      try {
+        await cache.add(new Request(asset, { cache: 'reload' }));
+      } catch (err) {
+        console.warn('OTA güncellemesinde atlanan dosya:', asset);
+      }
+    }
+
+    const clients = await self.clients.matchAll({ type: 'window' });
+    clients.forEach((client) => client.postMessage({ type: 'OTA_UPDATED' }));
+  }
 });
