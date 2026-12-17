@@ -1,4 +1,4 @@
-// js/ota.js - Sessiz OTA + Uygulama İçi Native APK Güncelleyici
+// js/ota.js - Sessiz OTA + Uygulama İçi Native APK Güncelleyici (CORS Düzeltmeli)
 (function () {
     const VERSION_URL = 'https://novalang-dev.github.io/vakit-rehberim/version.json';
     const STORAGE_KEY = 'vakit_ota_version';
@@ -50,7 +50,7 @@
   
       document.getElementById('apk-upd-later').onclick = () => modal.remove();
   
-      document.getElementById('apk-upd-start').onclick = async () => {
+      document.getElementById('apk-upd-start').onclick = () => {
         const btnRow = document.getElementById('apk-btn-row');
         const wrap = document.getElementById('apk-progress-wrap');
         const bar = document.getElementById('apk-progress-bar');
@@ -67,44 +67,24 @@
           return;
         }
   
-        // Web / PWA tarafında uygulama içi fetch indirmesi
+        // Web / PWA tarafında CORS hatası almamak için doğrudan indirme tetikle
         try {
-          const response = await fetch(remote.apkUrl);
-          if (!response.ok) throw new Error('İndirme başarısız');
-  
-          const contentLength = Number(response.headers.get('content-length')) || 0;
-          const reader = response.body.getReader();
-          const chunks = [];
-          let received = 0;
-  
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            chunks.push(value);
-            received += value.length;
-            if (contentLength > 0) {
-              const pct = Math.min(100, Math.round((received / contentLength) * 100));
-              bar.style.width = pct + '%';
-              txt.textContent = `İndiriliyor... %${pct}`;
-            } else {
-              txt.textContent = `İndiriliyor... ${(received / (1024 * 1024)).toFixed(1)} MB`;
-            }
-          }
-  
+          txt.textContent = 'İndirme başlatılıyor...';
           bar.style.width = '100%';
-          txt.textContent = 'İndirme tamamlandı, kurulum açılıyor...';
   
-          const blob = new Blob(chunks, { type: 'application/vnd.android.package-archive' });
-          const blobUrl = URL.createObjectURL(blob);
           const a = document.createElement('a');
-          a.href = blobUrl;
+          a.href = remote.apkUrl;
           a.download = `Vakit-Rehberim-v${remote.minApkVersion}.apk`;
           document.body.appendChild(a);
           a.click();
           a.remove();
-          setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+  
+          txt.textContent = 'İndirme başladı. İndirilenler klasöründen kurabilirsiniz.';
+          setTimeout(() => {
+            btnRow.style.display = 'flex';
+          }, 2000);
         } catch (e) {
-          txt.textContent = 'İndirme sırasında hata oluştu. Tekrar deneyin.';
+          txt.textContent = 'İndirme başlatılamadı. Tekrar deneyin.';
           btnRow.style.display = 'flex';
         }
       };
